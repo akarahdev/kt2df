@@ -66,7 +66,7 @@ object ArithmeticIntrinsic : CallIntrinsicProvider {
                         .singleton("1", params[0])
                         .singleton("2", NumberItem("1"))
                 ))
-                else -> TODO("Unsupported function on int ${expression.render()}")
+                else -> return null
             }
             return out
 

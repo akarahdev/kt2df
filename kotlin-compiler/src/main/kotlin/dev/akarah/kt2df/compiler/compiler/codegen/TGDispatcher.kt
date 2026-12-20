@@ -10,6 +10,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
+import org.jetbrains.kotlin.backend.jvm.codegen.AnnotationCodegen.Companion.annotationClass
 import org.jetbrains.kotlin.cli.reportException
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -19,6 +20,7 @@ import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrTypeAlias
+import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.util.isOverridable
 import org.jetbrains.kotlin.ir.util.kotlinFqName
@@ -26,6 +28,7 @@ import org.jetbrains.kotlin.ir.util.render
 import org.jetbrains.kotlin.ir.visitors.IrVisitor
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
+import org.jetbrains.kotlin.name.Name
 
 class TGDispatcher(
     val templates: MutableList<CodeTemplate> = mutableListOf()
@@ -112,7 +115,17 @@ class TGDispatcher(
             args.add(ParameterItem(idx.toString(), DfType.ANY))
         }
 
-        ctx.emit(Function(function.kotlinFqName.asString(), args))
+        val annot = function.annotations.find { it.annotationClass.name.asString() == "diamondfire.ExportAs" }
+        if(annot != null) {
+            ctx.emit(Function(
+                (annot.argumentMapping[Name.identifier("name")] as IrConst).toString(),
+                args
+            ))
+        } else {
+
+            ctx.emit(Function(function.kotlinFqName.asString(), args))
+        }
+
 
         for([idx, parameter] in function.parameters.withIndex()) {
             ctx.emit(SetVariable(

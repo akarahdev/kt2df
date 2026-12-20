@@ -29,8 +29,22 @@ object ComparisonIntrinsic : CallIntrinsicProvider {
                     .singleton("1", params[1]),
                 "NOT"
             ))
+            "kotlin.internal.ir.greaterOrEqual" -> data.emit(IfVariable(
+                ">=",
+                Args.create()
+                    .singleton("0", params[0])
+                    .singleton("1", params[1]),
+                "NOT"
+            ))
             "kotlin.internal.ir.less" -> data.emit(IfVariable(
                 "<",
+                Args.create()
+                    .singleton("0", params[0])
+                    .singleton("1", params[1]),
+                "NOT"
+            ))
+            "kotlin.internal.ir.lessOrEqual" -> data.emit(IfVariable(
+                "<=",
                 Args.create()
                     .singleton("0", params[0])
                     .singleton("1", params[1]),

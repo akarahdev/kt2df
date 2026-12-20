@@ -117,8 +117,9 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
     }
 
     override fun visitBlock(expression: IrBlock, data: CodegenCtx): VarItem {
-        expression.statements.forEach { it.accept(this, data) }
-        return NumberItem("0")
+        var last: VarItem = NumberItem("0")
+        expression.statements.forEach { last = it.accept(this, data) }
+        return last
     }
 
     override fun visitExpressionBody(body: IrExpressionBody, data: CodegenCtx): VarItem {
