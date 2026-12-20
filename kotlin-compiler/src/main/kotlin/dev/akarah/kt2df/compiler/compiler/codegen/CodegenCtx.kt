@@ -17,7 +17,7 @@ class CodegenCtx {
 
     fun tempVar(): VariableItem {
         return VariableItem(
-            (++tempIdx).toString(),
+            "t-${++tempIdx}",
             VariableItem.Scope.LINE
         )
     }

@@ -37,7 +37,9 @@ import org.jetbrains.kotlin.ir.expressions.IrWhen
 import org.jetbrains.kotlin.ir.expressions.IrWhileLoop
 import org.jetbrains.kotlin.ir.util.dump
 import org.jetbrains.kotlin.ir.util.fields
+import org.jetbrains.kotlin.ir.util.isOverridable
 import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.util.parentAsClass
 import org.jetbrains.kotlin.ir.util.properties
 import org.jetbrains.kotlin.ir.util.render
 import org.jetbrains.kotlin.ir.visitors.IrVisitor
@@ -153,10 +155,19 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
             args.singleton(idx.toString(), elem)
         }
 
-        data.emit(CallFunction(
-            owner.kotlinFqName.asString(),
-            args
-        ))
+        if(owner.isOverridable) {
+            data.emit(CallFunction(
+                $"%entry(%var(${(params[0] as VariableItem).data}),__class)." + owner.name.asString(),
+                args
+            ))
+        } else {
+            data.emit(CallFunction(
+                owner.kotlinFqName.asString(),
+                args
+            ))
+        }
+
+
 
         return retVar
     }
@@ -170,6 +181,16 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
             "CreateDict",
             Args.create()
                 .singleton("0", VariableItem("%var(${allocation.data})", VariableItem.Scope.GAME))
+        ))
+
+        data.emit(SetVariable(
+            "SetDictValue",
+            Args.create()
+                .singleton("0", VariableItem("%var(${allocation.data})", VariableItem.Scope.GAME))
+                .singleton("1", StringItem("__class"))
+                .singleton("2", StringItem(
+                    expression.symbol.owner.kotlinFqName.asString().removeSuffix(".<init>")
+                ))
         ))
 
         val args =  Args.create()
