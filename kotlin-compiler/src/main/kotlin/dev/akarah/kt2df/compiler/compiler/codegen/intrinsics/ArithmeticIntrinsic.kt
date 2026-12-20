@@ -18,7 +18,8 @@ object ArithmeticIntrinsic : CallIntrinsicProvider {
         params: List<VarItem>,
         returnIn: VariableItem
     ): VarItem? {
-        if(expression.symbol.owner.parent.kotlinFqName.asString() == "kotlin.Int") {
+        if(expression.symbol.owner.parent.kotlinFqName.asString() == "kotlin.Int"
+            || expression.symbol.owner.parent.kotlinFqName.asString() == "kotlin.Double") {
             val out = data.tempVar()
             when(expression.symbol.owner.name.identifier) {
                 "plus" -> data.emit(SetVariable(

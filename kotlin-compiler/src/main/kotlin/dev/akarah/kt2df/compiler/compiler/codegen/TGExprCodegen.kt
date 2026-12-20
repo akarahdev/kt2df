@@ -12,6 +12,7 @@ import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.CallIntrinsicProvid
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
 import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
@@ -27,6 +28,7 @@ import org.jetbrains.kotlin.ir.expressions.IrSetValue
 import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
+import org.jetbrains.kotlin.ir.util.dump
 import org.jetbrains.kotlin.ir.util.fields
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.properties
@@ -39,7 +41,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         element: IrElement,
         data: CodegenCtx
     ): VarItem {
-        TODO("Unsupported element ${element.render()}")
+        TODO("Unsupported element\n${element.dump()}\n")
     }
 
     override fun visitConst(expression: IrConst, data: CodegenCtx): VarItem = when(expression.value) {
@@ -86,7 +88,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
     override fun visitVariable(declaration: IrVariable, data: CodegenCtx): VarItem {
         if(declaration.initializer != null) {
             val value = declaration.initializer!!.accept(this, data)
-            val variable = data.localVar(declaration.symbol.owner.name.identifier)
+            val variable = data.localVar(declaration.symbol.owner.name.asString())
             data.blocks.add(SetVariable(
                 "=",
                 Args.create()
@@ -100,6 +102,11 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
 
     override fun visitBlockBody(body: IrBlockBody, data: CodegenCtx): VarItem {
         body.statements.forEach { it.accept(this, data) }
+        return NumberItem("0")
+    }
+
+    override fun visitBlock(expression: IrBlock, data: CodegenCtx): VarItem {
+        expression.statements.forEach { it.accept(this, data) }
         return NumberItem("0")
     }
 
@@ -232,8 +239,8 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         data.emit(SetVariable(
             "SetDictValue",
             Args.create()
-                .singleton("0", out)
-                .singleton("1", VariableItem("%var(${tmp.data})", VariableItem.Scope.GAME))
+                .singleton("0", VariableItem("%var(${tmp.data})", VariableItem.Scope.GAME))
+                .singleton("1", StringItem(expression.symbol.owner.name.asString()))
                 .singleton("2", expression.value.accept(this, data))
         ))
         return out;
