@@ -1,3 +1,5 @@
+import other.computeThing
+
 fun computeSlop(): Int {
-    return (1 / 5) * 10;
+    return (1 / 10) * 5 + computeThing();
 }

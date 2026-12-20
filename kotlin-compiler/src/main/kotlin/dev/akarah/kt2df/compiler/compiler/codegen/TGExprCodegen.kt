@@ -1,5 +1,6 @@
 package dev.akarah.kt2df.compiler.compiler.codegen
 
+import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
 import dev.akarah.kt2df.compiler.codetemplate.block.SetVariable
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
@@ -14,6 +15,7 @@ import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrReturn
 import org.jetbrains.kotlin.ir.expressions.IrSetValue
+import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.render
 import org.jetbrains.kotlin.ir.visitors.IrVisitor
 import kotlin.math.exp
@@ -90,6 +92,15 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
             }
         }
 
-        TODO("Unsupported call ${expression.render()}")
+        val owner = expression.symbol.owner
+        val ret = data.tempVar()
+
+        data.emit(CallFunction(
+            owner.kotlinFqName.asString(),
+            Args.create()
+                .singleton("return", ret)
+        ))
+
+        return ret
     }
 }

@@ -10,8 +10,10 @@ import dev.akarah.kt2df.compiler.compiler.sending.TCServer
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
 import org.jetbrains.kotlin.cli.reportException
+import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.acceptVoid
 import java.io.File
 
@@ -28,7 +30,7 @@ class CodeTemplateGeneratorExtension : IrGenerationExtension {
                 val ctx = CodegenCtx()
                 val body = function.body!!
 
-                ctx.emit(Function(function.name.identifier))
+                ctx.emit(Function(function.kotlinFqName.asString()))
 
                 try {
                     body.accept(TGExprCodegen(), ctx)
