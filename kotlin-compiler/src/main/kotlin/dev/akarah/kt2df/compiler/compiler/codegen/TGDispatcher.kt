@@ -115,10 +115,10 @@ class TGDispatcher(
             args.add(ParameterItem(idx.toString(), DfType.ANY))
         }
 
-        val annot = function.annotations.find { it.annotationClass.name.asString() == "diamondfire.ExportAs" }
+        val annot = function.annotations.find { it.annotationClass.name.asString().contains("ExportAs") }
         if(annot != null) {
             ctx.emit(Function(
-                (annot.argumentMapping[Name.identifier("name")] as IrConst).toString(),
+                (annot.argumentMapping[Name.identifier("name")] as IrConst).value.toString(),
                 args
             ))
         } else {
