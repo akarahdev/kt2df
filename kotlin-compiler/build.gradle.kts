@@ -1,5 +1,6 @@
 plugins {
     kotlin("jvm") version "2.5.0"
+    kotlin("plugin.serialization") version "2.5.0"
 }
 
 group = "dev.akarah.kt2df"
@@ -14,4 +15,5 @@ kotlin {
 
 dependencies {
     compileOnly("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.5.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 }

@@ -1,0 +1,28 @@
+package dev.akarah.kt2df.compiler.codetemplate
+
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.buildJsonArray
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPOutputStream
+import kotlin.io.encoding.Base64
+
+class CodeData(val blocks: List<TemplateElement>) : TemplateElement {
+    fun encode(): String {
+        val byteStream = ByteArrayOutputStream()
+        val outputStream = GZIPOutputStream(byteStream)
+        val writer = outputStream.writer()
+        writer.write(this.json().toString())
+        writer.close()
+        outputStream.close()
+        byteStream.close()
+        return Base64.encode(byteStream.toByteArray())
+    }
+
+    override fun json(): JsonElement {
+        return buildJsonArray {
+            for(block in blocks) {
+                add(block.json())
+            }
+        }
+    }
+}
