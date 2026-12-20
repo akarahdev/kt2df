@@ -1,9 +1,13 @@
-import diamondfire.playeraction.sendMessage
-import diamondfire.values.text
+import diamondfire.values.Location
+import diamondfire.values.Player
+import diamondfire.values.Text
 
 fun main() {
-    for(i in 1..10) {
-        sendMessage(text("$i"))
-    }
+    onJoin(Player(""))
+}
+
+fun onJoin(player: Player) {
+    player.teleport(Location(20.0, 50.0, 20.0))
+    player.sendMessage(Text("Welcome!"))
 }
 

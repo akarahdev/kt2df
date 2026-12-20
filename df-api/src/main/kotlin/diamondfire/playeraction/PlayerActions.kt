@@ -1,7 +1,8 @@
 package diamondfire.playeraction
 
+import diamondfire.values.Df
 import diamondfire.values.Location
 import diamondfire.values.Text
 
-external fun sendMessage(value: Text)
-external fun teleport(location: Location)
+external fun sendMessage(value: Df<Text>)
+external fun teleport(location: Df<Location>)

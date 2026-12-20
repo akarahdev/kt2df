@@ -22,7 +22,7 @@ object ActionIntrinsic : CallIntrinsicProvider {
     ): VarItem? {
         val out = data.tempVar()
         when(expression.symbol.owner.kotlinFqName.asString()) {
-            "diamondfire.values.text" -> {
+            "diamondfire.values.dftext" -> {
                 data.emit(SetVariable(
                     "ParseMiniMessage",
                     Args.create()
@@ -32,7 +32,7 @@ object ActionIntrinsic : CallIntrinsicProvider {
                         .singleton("3", params[0])
                 ))
             }
-            "diamondfire.values.loc" -> {
+            "diamondfire.values.dfloc" -> {
                 data.emit(SetVariable(
                     "SetAllCoords",
                     Args.create()
