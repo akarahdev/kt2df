@@ -10,7 +10,8 @@ interface CallIntrinsicProvider {
         fun providers(): List<CallIntrinsicProvider> {
             return listOf(
                 ArithmeticIntrinsic,
-                ActionIntrinsic
+                ActionIntrinsic,
+                ComparisonIntrinsic
             )
         }
     }

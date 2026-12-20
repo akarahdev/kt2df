@@ -1,6 +1,10 @@
 package dev.akarah.kt2df.compiler.compiler.codegen
 
+import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
 import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
+import dev.akarah.kt2df.compiler.codetemplate.block.Control
+import dev.akarah.kt2df.compiler.codetemplate.block.IfVariable
+import dev.akarah.kt2df.compiler.codetemplate.block.Repeat
 import dev.akarah.kt2df.compiler.codetemplate.block.SetVariable
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
@@ -28,6 +32,7 @@ import org.jetbrains.kotlin.ir.expressions.IrSetValue
 import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
+import org.jetbrains.kotlin.ir.expressions.IrWhen
 import org.jetbrains.kotlin.ir.util.dump
 import org.jetbrains.kotlin.ir.util.fields
 import org.jetbrains.kotlin.ir.util.kotlinFqName
@@ -48,6 +53,8 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         is Int, is Float, is Long, is Double -> NumberItem(expression.value.toString())
         is Unit -> NumberItem("0")
         is String -> StringItem(expression.value.toString())
+        true -> NumberItem("0")
+        false -> NumberItem("1")
         null -> NumberItem("0")
         else -> TODO("Unsupported element ${expression.value} ${expression.value!!::class} ${expression.kind}")
     }
@@ -257,5 +264,31 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
                 .plural("2", items)
         ))
         return tmp
+    }
+
+    override fun visitWhen(expression: IrWhen, data: CodegenCtx): VarItem {
+        val out = data.tempVar()
+        data.emit(Repeat("Forever", Args.create()))
+        data.emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.REPEAT))
+        for(branch in expression.branches) {
+            val condValue = branch.condition.accept(this, data)
+            data.emit(IfVariable(
+                "=",
+                Args.create()
+                    .singleton("0", condValue)
+                    .plural("1", listOf(NumberItem("0")))
+            ))
+            data.emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.NORMAL))
+            data.emit(SetVariable(
+                "=",
+                Args.create()
+                    .singleton("0", out)
+                    .singleton("1", branch.result.accept(this, data))
+            ))
+            data.emit(Control("StopRepeat", Args.create()))
+            data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
+        }
+        data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.REPEAT))
+        return out
     }
 }
