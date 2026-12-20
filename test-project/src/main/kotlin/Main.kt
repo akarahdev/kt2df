@@ -1,3 +1,3 @@
 fun main() {
-    val sum = 1 + 2
+    val x = 10
 }
