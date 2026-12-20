@@ -1,3 +1,3 @@
 fun main() {
-    val x = 10
+    val x: Int = (10 + 5) / 3 * 6
 }

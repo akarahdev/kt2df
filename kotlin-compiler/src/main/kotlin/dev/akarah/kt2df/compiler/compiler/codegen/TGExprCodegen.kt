@@ -5,26 +5,30 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
+import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.CallIntrinsicProvider
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
+import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrSetValue
+import org.jetbrains.kotlin.ir.util.render
 import org.jetbrains.kotlin.ir.visitors.IrVisitor
+import kotlin.math.exp
 
 class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
     override fun visitElement(
         element: IrElement,
         data: CodegenCtx
     ): VarItem {
-        throw UnsupportedOperationException("Unsupported element $element")
+        TODO("Unsupported element ${element.render()}")
     }
 
     override fun visitConst(expression: IrConst, data: CodegenCtx): VarItem = when(expression.value) {
         is Int -> NumberItem(expression.value.toString())
         null -> NumberItem("0")
-        else -> throw UnsupportedOperationException("Unsupported element $expression")
+        else -> TODO("Unsupported element $expression")
     }
 
     override fun visitGetValue(expression: IrGetValue, data: CodegenCtx): VarItem {
@@ -33,7 +37,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
 
     override fun visitSetValue(expression: IrSetValue, data: CodegenCtx): VarItem {
         val value = expression.value.accept(this, data)
-        val variable = VariableItem(expression.symbol.owner.name.identifier, VariableItem.Scope.LINE)
+        val variable = data.localVar(expression.symbol.owner.name.identifier)
         data.blocks.add(SetVariable(
             "=",
             Args.create()
@@ -46,7 +50,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
     override fun visitVariable(declaration: IrVariable, data: CodegenCtx): VarItem {
         if(declaration.initializer != null) {
             val value = declaration.initializer!!.accept(this, data)
-            val variable = VariableItem(declaration.symbol.owner.name.identifier, VariableItem.Scope.LINE)
+            val variable = data.localVar(declaration.symbol.owner.name.identifier)
             data.blocks.add(SetVariable(
                 "=",
                 Args.create()
@@ -61,5 +65,19 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
     override fun visitBlockBody(body: IrBlockBody, data: CodegenCtx): VarItem {
         body.statements.forEach { it.accept(this, data) }
         return NumberItem("0")
+    }
+
+    override fun visitCall(expression: IrCall, data: CodegenCtx): VarItem {
+        val params = expression.arguments.mapNotNull { x -> x?.accept(this, data) }
+        val retVar = data.tempVar()
+
+        for(provider in CallIntrinsicProvider.providers()) {
+            val result = provider.map(expression, data, params, retVar)
+            if(result != null) {
+                return result
+            }
+        }
+
+        TODO("Unsupported call ${expression.render()}")
     }
 }
