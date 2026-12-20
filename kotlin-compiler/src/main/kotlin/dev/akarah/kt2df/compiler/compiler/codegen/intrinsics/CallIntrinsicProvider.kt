@@ -9,7 +9,8 @@ interface CallIntrinsicProvider {
     companion object {
         fun providers(): List<CallIntrinsicProvider> {
             return listOf(
-                ArithmeticIntrinsic
+                ArithmeticIntrinsic,
+                ActionIntrinsic
             )
         }
     }

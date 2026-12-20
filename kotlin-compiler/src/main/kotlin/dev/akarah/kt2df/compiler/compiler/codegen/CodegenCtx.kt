@@ -11,9 +11,11 @@ class CodegenCtx {
         return VariableItem("return", VariableItem.Scope.LINE)
     }
 
+    private var tempIdx = 0
+
     fun tempVar(): VariableItem {
         return VariableItem(
-            Uuid.random().toHexString(),
+            (++tempIdx).toString(),
             VariableItem.Scope.LINE
         )
     }

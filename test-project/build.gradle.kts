@@ -11,3 +11,7 @@ kotlin {
 application {
     mainClass = "MainKt"
 }
+
+dependencies {
+    implementation(project(":df-api"))
+}

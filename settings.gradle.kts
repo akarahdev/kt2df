@@ -22,3 +22,5 @@ includeBuild("kotlin-compiler")
 include(":test-project")
 
 rootProject.name = "kt2df"
+
+include("df-api")

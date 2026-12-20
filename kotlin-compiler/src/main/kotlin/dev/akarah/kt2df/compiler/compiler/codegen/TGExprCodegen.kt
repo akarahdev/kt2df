@@ -4,6 +4,7 @@ import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
 import dev.akarah.kt2df.compiler.codetemplate.block.SetVariable
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.CallIntrinsicProvider
@@ -29,10 +30,11 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
     }
 
     override fun visitConst(expression: IrConst, data: CodegenCtx): VarItem = when(expression.value) {
-        is Int -> NumberItem(expression.value.toString())
+        is Int, is Float, is Long, is Double -> NumberItem(expression.value.toString())
         is Unit -> NumberItem("0")
+        is String -> StringItem(expression.value.toString())
         null -> NumberItem("0")
-        else -> TODO("Unsupported element $expression")
+        else -> TODO("Unsupported element ${expression.value} ${expression.value!!::class} ${expression.kind}")
     }
 
     override fun visitGetValue(expression: IrGetValue, data: CodegenCtx): VarItem {
