@@ -3,20 +3,33 @@ package dev.akarah.kt2df.compiler.compiler.codegen
 import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
 import dev.akarah.kt2df.compiler.codetemplate.block.SetVariable
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.CallIntrinsicProvider
 import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
+import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
+import org.jetbrains.kotlin.ir.expressions.IrExpressionBody
+import org.jetbrains.kotlin.ir.expressions.IrGetField
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
+import org.jetbrains.kotlin.ir.expressions.IrInstanceInitializerCall
 import org.jetbrains.kotlin.ir.expressions.IrReturn
+import org.jetbrains.kotlin.ir.expressions.IrSetField
 import org.jetbrains.kotlin.ir.expressions.IrSetValue
+import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
+import org.jetbrains.kotlin.ir.util.fields
 import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.util.properties
 import org.jetbrains.kotlin.ir.util.render
 import org.jetbrains.kotlin.ir.visitors.IrVisitor
 import kotlin.math.exp
@@ -37,8 +50,25 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         else -> TODO("Unsupported element ${expression.value} ${expression.value!!::class} ${expression.kind}")
     }
 
+    override fun visitTypeOperator(expression: IrTypeOperatorCall, data: CodegenCtx): VarItem {
+        val value = expression.argument.accept(this, data)
+        return when(expression.operator) {
+            IrTypeOperator.CAST -> TODO()
+            IrTypeOperator.IMPLICIT_CAST -> TODO()
+            IrTypeOperator.IMPLICIT_NOTNULL -> TODO()
+            IrTypeOperator.IMPLICIT_COERCION_TO_UNIT -> NumberItem("0")
+            IrTypeOperator.IMPLICIT_INTEGER_COERCION -> TODO()
+            IrTypeOperator.SAFE_CAST -> TODO()
+            IrTypeOperator.INSTANCEOF -> TODO()
+            IrTypeOperator.NOT_INSTANCEOF -> TODO()
+            IrTypeOperator.SAM_CONVERSION -> TODO()
+            IrTypeOperator.IMPLICIT_DYNAMIC_CAST -> TODO()
+            IrTypeOperator.REINTERPRET_CAST -> TODO()
+        }
+    }
+
     override fun visitGetValue(expression: IrGetValue, data: CodegenCtx): VarItem {
-        return VariableItem(expression.symbol.owner.name.identifier, VariableItem.Scope.LINE)
+        return data.localVar(expression.symbol.owner.name.asString())
     }
 
     override fun visitSetValue(expression: IrSetValue, data: CodegenCtx): VarItem {
@@ -73,6 +103,10 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         return NumberItem("0")
     }
 
+    override fun visitExpressionBody(body: IrExpressionBody, data: CodegenCtx): VarItem {
+        return body.expression.accept(this, data)
+    }
+
     override fun visitReturn(expression: IrReturn, data: CodegenCtx): VarItem {
         data.blocks.add(SetVariable(
             "=",
@@ -95,14 +129,126 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         }
 
         val owner = expression.symbol.owner
-        val ret = data.tempVar()
+
+        val args = Args.create()
+            .singleton("return", retVar)
+
+        for([idx, elem] in params.withIndex()) {
+            args.singleton(idx.toString(), elem)
+        }
 
         data.emit(CallFunction(
             owner.kotlinFqName.asString(),
-            Args.create()
-                .singleton("return", ret)
+            args
         ))
 
-        return ret
+        return retVar
+    }
+
+    override fun visitConstructorCall(expression: IrConstructorCall, data: CodegenCtx): VarItem {
+        val params = expression.arguments.mapNotNull { x -> x?.accept(this, data) }
+        val retVar = data.tempVar()
+        val allocation = data.allocateAtRuntime()
+
+        data.emit(SetVariable(
+            "CreateDict",
+            Args.create()
+                .singleton("0", VariableItem("%var(${allocation.data})", VariableItem.Scope.GAME))
+        ))
+
+        val args =  Args.create()
+            .singleton("return", retVar)
+            .singleton("thisReference", allocation)
+
+        for([idx, elem] in params.withIndex()) {
+            args.singleton(idx.toString(), elem)
+        }
+
+        data.emit(CallFunction(
+            expression.symbol.owner.kotlinFqName.asString(),
+            args
+        ))
+
+        return allocation
+    }
+
+    override fun visitDelegatingConstructorCall(expression: IrDelegatingConstructorCall, data: CodegenCtx): VarItem {
+        // TODO: add delegation
+        return NumberItem("0")
+    }
+
+    override fun visitInstanceInitializerCall(expression: IrInstanceInitializerCall, data: CodegenCtx): VarItem {
+
+        expression.classSymbol.owner.properties.forEach {
+            val result = it.backingField?.initializer?.accept(this, data)
+            if(result != null) {
+                data.emit(SetVariable(
+                    "SetDictValue",
+                    Args.create()
+                        .singleton("0", VariableItem("%var(thisReference)", VariableItem.Scope.GAME))
+                        .singleton("1", StringItem(it.name.asString()))
+                        .singleton("2", result)
+                ))
+            }
+        }
+
+        expression.classSymbol.owner.declarations.filterIsInstance<IrAnonymousInitializer>().forEach { it ->
+            it.accept(this, data)
+        }
+
+        return NumberItem("0")
+    }
+
+    override fun visitGetField(expression: IrGetField, data: CodegenCtx): VarItem {
+        val receiverValue = expression.receiver!!.accept(this, data)
+        val tmp = data.tempVar()
+        data.emit(SetVariable(
+            "=",
+            Args.create()
+                .singleton("0", tmp)
+                .singleton("1", receiverValue)
+        ))
+        val out = data.tempVar()
+        data.emit(SetVariable(
+            "GetDictValue",
+            Args.create()
+                .singleton("0", out)
+                .singleton("1", VariableItem("%var(${tmp.data})", VariableItem.Scope.GAME))
+                .singleton("2", StringItem(expression.symbol.owner.name.asString()))
+        ))
+        return out;
+    }
+
+    override fun visitSetField(expression: IrSetField, data: CodegenCtx): VarItem {
+        val receiverValue = expression.receiver!!.accept(this, data)
+        val tmp = data.tempVar()
+        data.emit(SetVariable(
+            "=",
+            Args.create()
+                .singleton("0", tmp)
+                .singleton("1", receiverValue)
+        ))
+        val out = data.tempVar()
+        data.emit(SetVariable(
+            "SetDictValue",
+            Args.create()
+                .singleton("0", out)
+                .singleton("1", VariableItem("%var(${tmp.data})", VariableItem.Scope.GAME))
+                .singleton("2", expression.value.accept(this, data))
+        ))
+        return out;
+    }
+
+    override fun visitStringConcatenation(expression: IrStringConcatenation, data: CodegenCtx): VarItem {
+        val items = expression.arguments.map { it.accept(this, data) }
+        val tmp = data.tempVar()
+        data.emit(SetVariable(
+            "String",
+            Args.create()
+                .singleton("0", BlockTag("Text Value Merging", "No spaces"))
+                .singleton("1", tmp)
+                .plural("2", items)
+        ))
+        return tmp
     }
 }

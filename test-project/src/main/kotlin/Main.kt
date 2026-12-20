@@ -1,12 +1,14 @@
-import diamondfire.values.loc
+import diamondfire.playeraction.sendMessage
 import diamondfire.values.text
-import other.computeThing
 
-fun computeSlop(): Int {
-    return (1 / 10) * 5 + computeThing();
+class MyClass(val x: Int, val y: Int, val z: Int) {
+    fun doWork(): Int {
+        sendMessage(text("<rainbow>${this.x} ${this.y} ${this.z}"))
+        return this.x
+    }
 }
 
-fun runMessage() {
-    diamondfire.playeraction.sendMessage(text("meow"))
-    diamondfire.playeraction.teleport(loc(20.0, 50.0, 20.0))
+fun main() {
+    val instance = MyClass(10, 15, 20)
+    instance.doWork()
 }

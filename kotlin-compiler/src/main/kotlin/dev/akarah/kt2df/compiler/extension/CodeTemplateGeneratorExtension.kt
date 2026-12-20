@@ -5,6 +5,7 @@ import dev.akarah.kt2df.compiler.codetemplate.CodeData
 import dev.akarah.kt2df.compiler.codetemplate.CodeTemplate
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
 import dev.akarah.kt2df.compiler.compiler.codegen.CodegenCtx
+import dev.akarah.kt2df.compiler.compiler.codegen.TGDispatcher
 import dev.akarah.kt2df.compiler.compiler.codegen.TGExprCodegen
 import dev.akarah.kt2df.compiler.compiler.sending.TCServer
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
@@ -22,35 +23,14 @@ class CodeTemplateGeneratorExtension : IrGenerationExtension {
         moduleFragment: IrModuleFragment,
         pluginContext: IrPluginContext
     ) {
-        val templates: List<CodeTemplate> = moduleFragment.files
-            .flatMap { it.declarations }
-            .filterIsInstance<IrSimpleFunction>()
-            .filter { x -> x.body != null }
-            .map { function ->
-                val ctx = CodegenCtx()
-                val body = function.body!!
-
-                ctx.emit(Function(function.kotlinFqName.asString()))
-
-                try {
-                    body.accept(TGExprCodegen(), ctx)
-                } catch (e: Exception) {
-                    PluginRegistrar.configuration.reportException(e)
-                }
-
-                CodeTemplate(
-                    "kt2df",
-                    "h",
-                    1,
-                    CodeData(ctx.blocks)
-                )
-            }
+        val dispatcher = TGDispatcher()
+        moduleFragment.acceptVoid(dispatcher)
 
         File("./templates.txt").writeText(
-            templates.map { x -> x.codeJson() }
+            dispatcher.templates.map { x -> x.codeJson() }
                 .joinToString("\n")
         )
 
-        TCServer.place(templates)
+        TCServer.place(dispatcher.templates)
     }
 }

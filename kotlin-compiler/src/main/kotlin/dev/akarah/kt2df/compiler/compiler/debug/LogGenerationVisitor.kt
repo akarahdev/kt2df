@@ -18,9 +18,9 @@ class LogGenerationVisitor : IrVisitorVoid() {
      */
     private fun visit(method: String, element: IrElement) {
         log("[$method] ${element.render()}")
-        indent++
+        indent += 4
         element.acceptChildrenVoid(this)
-        indent--
+        indent -= 4
     }
 
     fun log(obj: Any) {
