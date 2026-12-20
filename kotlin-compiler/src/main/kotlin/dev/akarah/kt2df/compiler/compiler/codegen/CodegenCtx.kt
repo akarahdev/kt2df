@@ -7,6 +7,10 @@ import kotlin.uuid.Uuid
 class CodegenCtx {
     val blocks = mutableListOf<TemplateElement>()
 
+    fun returnVar(): VariableItem {
+        return VariableItem("return", VariableItem.Scope.LINE)
+    }
+
     fun tempVar(): VariableItem {
         return VariableItem(
             Uuid.random().toHexString(),

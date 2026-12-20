@@ -10,8 +10,11 @@ interface VarItem {
 
     fun data(codeblockId: String, action: String): JsonElement
 
+    fun version(): Int = 0
+
     fun json(codeblockId: String, action: String): JsonObject {
         return buildJsonObject {
+            put("version", version())
             put("id", id())
             put("data", data(codeblockId, action))
         }

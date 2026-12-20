@@ -1,3 +1,3 @@
-fun main() {
-    val x: Int = (10 + 5) / 3 * 6
+fun computeSlop(): Int {
+    return (1 / 5) * 10;
 }

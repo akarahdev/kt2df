@@ -7,7 +7,9 @@ import kotlinx.serialization.json.put
 
 data class ParameterItem(
     val name: String,
-    val type: DfType
+    val type: DfType,
+    val plural: Boolean = false,
+    val optional: Boolean = false,
 ) : VarItem {
     override fun id(): String = "pn_el"
 
@@ -15,6 +17,8 @@ data class ParameterItem(
         return buildJsonObject {
             put("name", name)
             put("type", type.id)
+            put("plural", plural)
+            put("optional", optional)
         }
     }
 }

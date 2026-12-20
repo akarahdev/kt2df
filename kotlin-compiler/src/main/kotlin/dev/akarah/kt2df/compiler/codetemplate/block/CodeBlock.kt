@@ -7,22 +7,22 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 interface CodeBlock : TemplateElement {
-    fun blockId(): String
-    fun action(): String = ""
-    fun data(): String = ""
-    fun subAction(): String = ""
-    fun attribute(): String = ""
-    fun args(): Args = Args.create()
+    fun blockId(): String? = null
+    fun action(): String? = null
+    fun data(): String? = null
+    fun subAction(): String? = null
+    fun attribute(): String? = null
+    fun args(): Args? = null
 
     override fun json(): JsonElement {
         return buildJsonObject {
             put("id", "block")
-            put("block", blockId())
-            put("action", action())
-            put("data", data())
-            put("subAction", subAction())
-            put("attribute", attribute())
-            put("args", args().json(blockId(), action()))
+            blockId()?.let { put("block", it) }
+            action()?.let { put("action", it) }
+            data()?.let { put("data", it) }
+            subAction()?.let { put("subAction", it) }
+            attribute()?.let { put("attribute", it) }
+            args()?.let { put("args", it.json(blockId()!!, action() ?: "dynamic")) }
         }
     }
 }

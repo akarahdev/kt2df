@@ -12,6 +12,7 @@ import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
+import org.jetbrains.kotlin.ir.expressions.IrReturn
 import org.jetbrains.kotlin.ir.expressions.IrSetValue
 import org.jetbrains.kotlin.ir.util.render
 import org.jetbrains.kotlin.ir.visitors.IrVisitor
@@ -27,6 +28,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
 
     override fun visitConst(expression: IrConst, data: CodegenCtx): VarItem = when(expression.value) {
         is Int -> NumberItem(expression.value.toString())
+        is Unit -> NumberItem("0")
         null -> NumberItem("0")
         else -> TODO("Unsupported element $expression")
     }
@@ -65,6 +67,16 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
     override fun visitBlockBody(body: IrBlockBody, data: CodegenCtx): VarItem {
         body.statements.forEach { it.accept(this, data) }
         return NumberItem("0")
+    }
+
+    override fun visitReturn(expression: IrReturn, data: CodegenCtx): VarItem {
+        data.blocks.add(SetVariable(
+            "=",
+            Args.create()
+                .singleton("0", data.returnVar())
+                .singleton("1", expression.value.accept(this, data))
+        ))
+        return data.returnVar()
     }
 
     override fun visitCall(expression: IrCall, data: CodegenCtx): VarItem {

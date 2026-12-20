@@ -6,6 +6,7 @@ import dev.akarah.kt2df.compiler.codetemplate.CodeTemplate
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
 import dev.akarah.kt2df.compiler.compiler.codegen.CodegenCtx
 import dev.akarah.kt2df.compiler.compiler.codegen.TGExprCodegen
+import dev.akarah.kt2df.compiler.compiler.sending.TCServer
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
 import org.jetbrains.kotlin.cli.reportException
@@ -47,5 +48,7 @@ class CodeTemplateGeneratorExtension : IrGenerationExtension {
             templates.map { x -> x.codeJson() }
                 .joinToString("\n")
         )
+
+        TCServer.place(templates)
     }
 }
