@@ -22,25 +22,30 @@ object ComparisonIntrinsic : CallIntrinsicProvider {
     ): VarItem? {
         val out = data.tempVar()
         when(expression.symbol.owner.kotlinFqName.asString()) {
-            "kotlin.internal.ir.greater" -> {
-                data.emit(IfVariable(
-                    ">",
-                    Args.create()
-                        .singleton("0", params[0])
-                        .singleton("1", params[0]),
-                    "NOT"
-                ))
-                data.emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.NORMAL))
-                data.emit(SetVariable(
-                    "=",
-                    Args.create()
-                        .singleton("0", out)
-                        .singleton("1", NumberItem("1"))
-                ))
-                data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
-            }
+            "kotlin.internal.ir.greater" -> data.emit(IfVariable(
+                ">",
+                Args.create()
+                    .singleton("0", params[0])
+                    .singleton("1", params[1]),
+                "NOT"
+            ))
+            "kotlin.internal.ir.less" -> data.emit(IfVariable(
+                "<",
+                Args.create()
+                    .singleton("0", params[0])
+                    .singleton("1", params[1]),
+                "NOT"
+            ))
             else -> return null
         }
+        data.emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.NORMAL))
+        data.emit(SetVariable(
+            "=",
+            Args.create()
+                .singleton("0", out)
+                .singleton("1", NumberItem("1"))
+        ))
+        data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
         return out
     }
 

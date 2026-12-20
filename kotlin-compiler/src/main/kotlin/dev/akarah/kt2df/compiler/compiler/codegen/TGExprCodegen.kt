@@ -22,6 +22,7 @@ import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
+import org.jetbrains.kotlin.ir.expressions.IrDoWhileLoop
 import org.jetbrains.kotlin.ir.expressions.IrExpressionBody
 import org.jetbrains.kotlin.ir.expressions.IrGetField
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
@@ -33,6 +34,7 @@ import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.IrWhen
+import org.jetbrains.kotlin.ir.expressions.IrWhileLoop
 import org.jetbrains.kotlin.ir.util.dump
 import org.jetbrains.kotlin.ir.util.fields
 import org.jetbrains.kotlin.ir.util.kotlinFqName
@@ -290,5 +292,49 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         }
         data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.REPEAT))
         return out
+    }
+
+    override fun visitWhileLoop(loop: IrWhileLoop, data: CodegenCtx): VarItem {
+        data.emit(Repeat("Forever", Args.create()))
+        data.emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.REPEAT))
+
+        val condValue = loop.condition.accept(this, data)
+
+        data.emit(IfVariable(
+            "=",
+            Args.create()
+                .singleton("0", condValue)
+                .plural("1", listOf(NumberItem("1")))
+        ))
+        data.emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.NORMAL))
+        data.emit(Control("StopRepeat", Args.create()))
+        data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
+        loop.body?.accept(this, data)
+
+        data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.REPEAT))
+        return NumberItem("0")
+    }
+
+    override fun visitDoWhileLoop(loop: IrDoWhileLoop, data: CodegenCtx): VarItem {
+        data.emit(Repeat("Forever", Args.create()))
+        data.emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.REPEAT))
+
+        loop.body?.accept(this, data)
+
+        val condValue = loop.condition.accept(this, data)
+
+        data.emit(IfVariable(
+            "=",
+            Args.create()
+                .singleton("0", condValue)
+                .plural("1", listOf(NumberItem("1")))
+        ))
+        data.emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.NORMAL))
+        data.emit(Control("StopRepeat", Args.create()))
+        data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
+
+        data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.REPEAT))
+
+        return NumberItem("0")
     }
 }
