@@ -1,3 +1,3 @@
 fun main() {
-    println("Hello world!")
+    val sum = 1 + 2
 }
