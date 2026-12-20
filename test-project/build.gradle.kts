@@ -1,0 +1,13 @@
+plugins {
+    kotlin("jvm")
+    id("dev.akarah.kt2df")
+    application
+}
+
+kotlin {
+    jvmToolchain(26)
+}
+
+application {
+    mainClass = "MainKt"
+}
