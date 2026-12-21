@@ -1,8 +1,8 @@
-object TestObject {
-    fun hello() {}
+fun defaultFunc(x: Int, y: Int = 10, z: Double) {
+
 }
 
 fun main() {
-    TestObject.hello()
+    defaultFunc(10, z = 2.0)
 }
 

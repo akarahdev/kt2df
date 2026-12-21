@@ -129,7 +129,13 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
     }
 
     override fun visitCall(expression: IrCall, data: CodegenCtx): VarItem {
-        val params = expression.arguments.mapNotNull { x -> x?.accept(this, data) }
+        val replacements = expression.symbol.owner.parameters
+            .map { x -> x.defaultValue?.accept(this, data) }
+        val params = expression
+            .arguments
+            .mapIndexed { index, expression ->
+                expression?.accept(this, data) ?: replacements[index]!!
+            }
         val retVar = data.tempVar()
 
         for(provider in CallIntrinsicProvider.providers()) {
@@ -166,7 +172,13 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
     }
 
     override fun visitConstructorCall(expression: IrConstructorCall, data: CodegenCtx): VarItem {
-        val params = expression.arguments.mapNotNull { x -> x?.accept(this, data) }
+        val replacements = expression.symbol.owner.parameters
+            .map { x -> x.defaultValue?.accept(this, data) }
+        val params = expression
+            .arguments
+            .mapIndexed { index, expression ->
+                expression?.accept(this, data) ?: replacements[index]!!
+            }
         val retVar = data.tempVar()
         val allocation = data.allocateAtRuntime(
             expression.symbol.owner.kotlinFqName.asString().removeSuffix(".<init>")
