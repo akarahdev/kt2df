@@ -126,31 +126,35 @@ interface CodeBuilder {
 
 fun <T : CodeBuilder> T.ifVar(action: String, args: Args, attribute: String? = null, block: T.() -> Unit) {
     emit(IfVariable(action, args, attribute))
-    bracketed(Bracket.Kind.NORMAL, block)
+    emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.NORMAL))
+    this.block()
+    emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
 }
 
 fun <T : CodeBuilder> T.ifPlayer(action: String, args: Args, block: T.() -> Unit) {
     emit(IfPlayer(action, args))
-    bracketed(Bracket.Kind.NORMAL, block)
+    emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.NORMAL))
+    this.block()
+    emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
 }
 
 fun <T : CodeBuilder> T.ifGame(action: String, args: Args, attribute: String? = null, block: T.() -> Unit) {
     emit(IfGame(action, args, attribute))
-    bracketed(Bracket.Kind.NORMAL, block)
+    emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.NORMAL))
+    this.block()
+    emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
 }
 
 fun <T : CodeBuilder> T.elseBlock(block: T.() -> Unit) {
     emit(Else)
-    bracketed(Bracket.Kind.NORMAL, block)
+    emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.NORMAL))
+    this.block()
+    emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
 }
 
 fun <T : CodeBuilder> T.repeat(action: String, args: Args, block: T.() -> Unit) {
     emit(Repeat(action, args))
-    bracketed(Bracket.Kind.REPEAT, block)
-}
-
-private fun <T : CodeBuilder> T.bracketed(kind: Bracket.Kind, block: T.() -> Unit) {
-    emit(Bracket(Bracket.Direction.OPEN, kind))
+    emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.REPEAT))
     this.block()
-    emit(Bracket(Bracket.Direction.CLOSE, kind))
+    emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.REPEAT))
 }
