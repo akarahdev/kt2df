@@ -65,20 +65,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
     }
 
     override fun visitTypeOperator(expression: IrTypeOperatorCall, data: CodegenCtx): VarItem {
-        val value = expression.argument.accept(this, data)
-        return when(expression.operator) {
-            IrTypeOperator.CAST -> TODO()
-            IrTypeOperator.IMPLICIT_CAST -> TODO()
-            IrTypeOperator.IMPLICIT_NOTNULL -> TODO()
-            IrTypeOperator.IMPLICIT_COERCION_TO_UNIT -> NumberItem("0")
-            IrTypeOperator.IMPLICIT_INTEGER_COERCION -> TODO()
-            IrTypeOperator.SAFE_CAST -> TODO()
-            IrTypeOperator.INSTANCEOF -> TODO()
-            IrTypeOperator.NOT_INSTANCEOF -> TODO()
-            IrTypeOperator.SAM_CONVERSION -> TODO()
-            IrTypeOperator.IMPLICIT_DYNAMIC_CAST -> TODO()
-            IrTypeOperator.REINTERPRET_CAST -> TODO()
-        }
+        return expression.argument.accept(this, data)
     }
 
     override fun visitGetValue(expression: IrGetValue, data: CodegenCtx): VarItem {
