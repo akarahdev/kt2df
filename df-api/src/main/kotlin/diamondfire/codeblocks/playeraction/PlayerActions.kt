@@ -1,4 +1,4 @@
-package diamondfire.playeraction
+package diamondfire.codeblocks.playeraction
 
 import diamondfire.values.Df
 import diamondfire.values.Location

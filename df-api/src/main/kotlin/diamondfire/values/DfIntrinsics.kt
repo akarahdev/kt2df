@@ -14,3 +14,5 @@ external fun dftext(contents: String): Df<Text>
 fun dftextconv(text: Text): Df<Text> {
     return dftext(text.expression)
 }
+
+external fun <T> dflist(): Df<List<T>>

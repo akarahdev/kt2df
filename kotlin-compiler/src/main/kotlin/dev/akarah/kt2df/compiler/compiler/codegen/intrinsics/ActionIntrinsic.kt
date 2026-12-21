@@ -1,5 +1,6 @@
 package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics
 
+import dev.akarah.kt2df.compiler.codetemplate.block.EntityAction
 import dev.akarah.kt2df.compiler.codetemplate.block.PlayerAction
 import dev.akarah.kt2df.compiler.codetemplate.block.SetVariable
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
@@ -45,7 +46,7 @@ object ActionIntrinsic : CallIntrinsicProvider {
                         .singleton("6", params.getOrElse(4) { NumberItem("0") })
                 ))
             }
-            "diamondfire.playeraction.sendMessage" -> {
+            "diamondfire.codeblocks.playeraction.sendMessage" -> {
                 data.emit(PlayerAction(
                     "SendMessage",
                     Args.create()
@@ -55,8 +56,15 @@ object ActionIntrinsic : CallIntrinsicProvider {
                         .plural("3", params)
                 ))
             }
-            "diamondfire.playeraction.teleport" -> {
+            "diamondfire.codeblocks.playeraction.teleport" -> {
                 data.emit(PlayerAction(
+                    "Teleport",
+                    Args.create()
+                        .singleton("0", params[0])
+                ))
+            }
+            "diamondfire.codeblocks.entityaction.teleport" -> {
+                data.emit(EntityAction(
                     "Teleport",
                     Args.create()
                         .singleton("0", params[0])
