@@ -1,0 +1,134 @@
+package dev.akarah.kt2df.compiler.codetemplate.varitem.args
+
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+class ArgsImpl(
+    val slots: MutableMap<String, ArgsSlot> = linkedMapOf(),
+    val mode: Mode = Mode.CHEST
+) : Args {
+    data class ChestSlot(val slot: Int, val item: VarItem) {
+        fun json(codeblockId: String, action: String): JsonObject {
+            return buildJsonObject {
+                put("slot", slot)
+                put("item", item.json(codeblockId, action))
+            }
+        }
+    }
+
+    private companion object {
+        fun toItemArray(args: ArgsImpl, itemOffset: Int): Pair<List<ChestSlot>, Int> {
+            val slots = mutableListOf<ChestSlot>()
+
+            var count = 0
+            var idx = itemOffset
+            for(entry in args.slots) {
+                val slot = entry.value
+                when(slot) {
+                    is ArgsSlot.Choice -> {
+                        val comb = toItemArray(
+                            slot.value as ArgsImpl,
+                            idx
+                        )
+                        slots.addAll(comb.first)
+                        idx += comb.second
+                        count += comb.second
+                    }
+                    is ArgsSlot.Plural -> {
+                        for(elem in slot.values) {
+                            slots.add(ChestSlot(idx, elem))
+                            idx++
+                            count++
+                        }
+                    }
+                    is ArgsSlot.PluralListRef -> {
+                        slots.add(ChestSlot(idx, slot.value))
+                        idx++
+                        count++
+                    }
+                    is ArgsSlot.Singleton -> {
+                        slots.add(ChestSlot(idx, slot.value))
+                        idx++
+                        count++
+                    }
+                }
+            }
+
+            var idx2 = 26
+            for(entry in args.slots) {
+                val slot = entry.value
+                if(slot is ArgsSlot.Singleton && slot.value is BlockTag) {
+                    slots.add(ChestSlot(idx2, slot.value))
+                    idx2--
+                }
+            }
+
+            return Pair(slots, count)
+        }
+    }
+    enum class Mode {
+        CHEST,
+        SLOTS
+    }
+
+    override fun keys(): Set<String> {
+        return this.slots.keys
+    }
+
+    override fun singleton(
+        slot: String,
+        item: VarItem
+    ): Args {
+        slots[slot] = ArgsSlot.Singleton(item)
+        return this
+    }
+
+    override fun pluralListRef(
+        slot: String,
+        list: VarItem
+    ): Args {
+        slots[slot] = ArgsSlot.PluralListRef(list)
+        return this
+    }
+
+    override fun plural(
+        slot: String,
+        list: List<VarItem>
+    ): Args {
+        slots[slot] = ArgsSlot.Plural(list)
+        return this
+    }
+
+    override fun choice(
+        slot: String,
+        variant: Int,
+        elements: Args
+    ): Args {
+        slots[slot] = ArgsSlot.Choice(variant, elements)
+        return this
+    }
+
+    override fun lookup(slot: String): ArgsSlot? {
+        return this.slots[slot]
+    }
+
+    override fun json(codeblockId: String, action: String): JsonObject {
+        val t = this
+        when(mode) {
+            Mode.CHEST -> {
+                return buildJsonObject {
+                    put("items", buildJsonArray {
+                        for(slot in toItemArray(t, 0).first) {
+                            add(slot.json(codeblockId, action))
+                        }
+                    })
+                }
+            }
+            Mode.SLOTS -> TODO()
+        }
+    }
+}
