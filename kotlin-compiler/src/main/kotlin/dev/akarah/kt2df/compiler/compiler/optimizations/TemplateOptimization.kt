@@ -11,11 +11,9 @@ interface TemplateOptimization {
     fun optimize(data: CodeData): CodeData
 
     fun combine(other: TemplateOptimization): TemplateOptimization {
-        val t = this
-
         return object : TemplateOptimization {
             override fun optimize(data: CodeData): CodeData {
-                return other.optimize(this.optimize(data))
+                return other.optimize(this@TemplateOptimization.optimize(data))
             }
         }
     }
