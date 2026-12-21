@@ -69,29 +69,16 @@ class TGDispatcher(
 
         val args = mutableListOf<ParameterItem>()
         args.add(ParameterItem("return", DfType.VARIABLE))
-        args.add(ParameterItem("thisReference", DfType.VARIABLE))
+        args.add(ParameterItem(ctx.localVar("this").data, DfType.VARIABLE))
 
-        ctx.emit(Function(constructor.kotlinFqName.asString(), args))
-
-        for([idx, parameter] in constructor.parameters.withIndex()) {
-            args.add(ParameterItem(idx.toString(), DfType.ANY))
-        }
-
-        for([idx, parameter] in constructor.parameters.withIndex()) {
-            ctx.emit(SetVariable(
-                "=",
-                Args.create()
-                    .singleton("0", ctx.localVar(parameter.name.asString()))
-                    .singleton("1", VariableItem(idx.toString(), VariableItem.Scope.LINE))
+        for(parameter in constructor.parameters) {
+            args.add(ParameterItem(
+                ctx.localVar(parameter.name.asString()).data,
+                DfType.ANY
             ))
         }
 
-        ctx.emit(SetVariable(
-            "=",
-            Args.create()
-                .singleton("0", ctx.localVar("this"))
-                .singleton("1", VariableItem("thisReference", VariableItem.Scope.LINE))
-        ))
+        ctx.emit(Function(constructor.kotlinFqName.asString(), args))
 
         try {
             body.accept(TGExprCodegen(), ctx)
@@ -118,8 +105,11 @@ class TGDispatcher(
         val args = mutableListOf<ParameterItem>()
         args.add(ParameterItem("return", DfType.VARIABLE))
 
-        for([idx, parameter] in function.parameters.withIndex()) {
-            args.add(ParameterItem(idx.toString(), DfType.ANY))
+        for(parameter in function.parameters) {
+            args.add(ParameterItem(
+                ctx.localVar(parameter.name.asString()).data,
+                DfType.ANY
+            ))
         }
 
         val annot = function.annotations.find { it.annotationClass.name.asString().contains("ExportAs") }
@@ -129,18 +119,7 @@ class TGDispatcher(
                 args
             ))
         } else {
-
             ctx.emit(Function(function.kotlinFqName.asString(), args))
-        }
-
-
-        for([idx, parameter] in function.parameters.withIndex()) {
-            ctx.emit(SetVariable(
-                "=",
-                Args.create()
-                    .singleton("0", ctx.localVar(parameter.name.asString()))
-                    .singleton("1", VariableItem(idx.toString(), VariableItem.Scope.LINE))
-            ))
         }
 
         try {

@@ -129,34 +129,37 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
     }
 
     override fun visitCall(expression: IrCall, data: CodegenCtx): VarItem {
-        val replacements = expression.symbol.owner.parameters
-            .map { x -> x.defaultValue?.accept(this, data) }
-        val params = expression
-            .arguments
-            .mapIndexed { index, expression ->
-                expression?.accept(this, data) ?: replacements[index]!!
-            }
+        val functionParameters = expression.symbol.owner.parameters
+        val ourParameters = expression.arguments
         val retVar = data.tempVar()
-
-        for(provider in CallIntrinsicProvider.providers()) {
-            val result = provider.map(expression, data, params, retVar)
-            if(result != null) {
-                return result
-            }
-        }
 
         val owner = expression.symbol.owner
 
         val args = Args.create()
             .singleton("return", retVar)
 
-        for([idx, elem] in params.withIndex()) {
-            args.singleton(idx.toString(), elem)
+        val varItems = mutableListOf<VarItem>()
+        for([idx, element] in functionParameters.withIndex()) {
+            val value = ourParameters[idx] ?: functionParameters[idx].defaultValue!!
+            val varItem = value.accept(this, data)
+            args.singleton(
+                functionParameters[idx].name.asString(),
+                varItem
+            )
+            varItems.add(varItem)
+        }
+
+
+        for(provider in CallIntrinsicProvider.providers()) {
+            val result = provider.map(expression, data, varItems, retVar)
+            if(result != null) {
+                return result
+            }
         }
 
         if(owner.isOverridable) {
             data.emit(CallFunction(
-                $"%entry(%var(${(params[0] as VariableItem).data}),__class)." + owner.name.asString(),
+                $"%entry(%var(${(varItems[0] as VariableItem).data}),__class)." + owner.name.asString(),
                 args
             ))
         } else {
@@ -172,13 +175,8 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
     }
 
     override fun visitConstructorCall(expression: IrConstructorCall, data: CodegenCtx): VarItem {
-        val replacements = expression.symbol.owner.parameters
-            .map { x -> x.defaultValue?.accept(this, data) }
-        val params = expression
-            .arguments
-            .mapIndexed { index, expression ->
-                expression?.accept(this, data) ?: replacements[index]!!
-            }
+        val functionParameters = expression.symbol.owner.parameters
+        val ourParameters = expression.arguments
         val retVar = data.tempVar()
         val allocation = data.allocateAtRuntime(
             expression.symbol.owner.kotlinFqName.asString().removeSuffix(".<init>")
@@ -186,10 +184,18 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
 
         val args =  Args.create()
             .singleton("return", retVar)
-            .singleton("thisReference", allocation)
+            .singleton(data.localVar("this").data, allocation)
 
-        for([idx, elem] in params.withIndex()) {
-            args.singleton(idx.toString(), elem)
+        val varItems = mutableListOf<VarItem>()
+
+        for ([idx, element] in functionParameters.withIndex()) {
+            val value = ourParameters[idx] ?: element.defaultValue!!
+            val varItem = value.accept(this, data)
+            args.singleton(
+                element.name.asString(),
+                varItem
+            )
+            varItems.add(varItem)
         }
 
         data.emit(CallFunction(
@@ -213,7 +219,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
                 data.emit(SetVariable(
                     "SetDictValue",
                     Args.create()
-                        .singleton("0", VariableItem("%var(thisReference)", VariableItem.Scope.GAME))
+                        .singleton("0", VariableItem("%var(${ data.localVar("this").data })", VariableItem.Scope.GAME))
                         .singleton("1", StringItem(it.name.asString()))
                         .singleton("2", result)
                 ))
@@ -367,7 +373,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
 
         val args =  Args.create()
             .singleton("return", retVar)
-            .singleton("thisReference", tmp)
+            .singleton(data.localVar("this").data, tmp)
 
         data.emit(CallFunction(
             "${expression.symbol.owner.kotlinFqName.asString()}.<init>",
