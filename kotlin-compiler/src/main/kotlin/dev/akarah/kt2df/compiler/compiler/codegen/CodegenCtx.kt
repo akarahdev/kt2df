@@ -3,11 +3,17 @@ package dev.akarah.kt2df.compiler.compiler.codegen
 import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
 import dev.akarah.kt2df.compiler.codetemplate.block.SetVariable
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
 
 class CodegenCtx {
     val blocks = mutableListOf<TemplateElement>()
+
+    val TRUE = NumberItem("1")
+    val FALSE = NumberItem("0")
+    val NULL = NumberItem("0")
+    val UNIT = NumberItem("0")
 
     fun returnVar(): VariableItem {
         return VariableItem("return", VariableItem.Scope.LINE)

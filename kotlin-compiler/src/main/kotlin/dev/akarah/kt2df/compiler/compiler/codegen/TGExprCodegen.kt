@@ -12,7 +12,8 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
-import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.CallIntrinsicProvider
+import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicCtx
+import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicRegistry
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
 import org.jetbrains.kotlin.ir.declarations.IrVariable
@@ -51,11 +52,11 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
 
     override fun visitConst(expression: IrConst, data: CodegenCtx): VarItem = when(expression.value) {
         is Int, is Float, is Long, is Double -> NumberItem(expression.value.toString())
-        is Unit -> NumberItem("0")
+        is Unit -> data.UNIT
         is String -> StringItem(expression.value.toString())
-        true -> NumberItem("0")
-        false -> NumberItem("1")
-        null -> NumberItem("0")
+        true -> data.TRUE
+        false -> data.FALSE
+        null -> data.NULL
         else -> TODO("Unsupported element ${expression.value} ${expression.value!!::class} ${expression.kind}")
     }
 
@@ -91,16 +92,16 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
             ))
             return variable
         }
-        return NumberItem("0")
+        return data.UNIT
     }
 
     override fun visitBlockBody(body: IrBlockBody, data: CodegenCtx): VarItem {
         body.statements.forEach { it.accept(this, data) }
-        return NumberItem("0")
+        return data.UNIT
     }
 
     override fun visitBlock(expression: IrBlock, data: CodegenCtx): VarItem {
-        var last: VarItem = NumberItem("0")
+        var last: VarItem = data.UNIT
         expression.statements.forEach { last = it.accept(this, data) }
         return last
     }
@@ -144,12 +145,21 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
             varItems.add(varItem)
         }
 
+        val foundIntrinsic = IntrinsicRegistry.lookup(expression.symbol.owner.kotlinFqName.asString())
+        if(foundIntrinsic != null) {
+            val ctx = IntrinsicCtx(expression, data, varItems, retVar)
+            foundIntrinsic(ctx)
+            return retVar
+        }
 
-        for(provider in CallIntrinsicProvider.providers()) {
-            val result = provider.map(expression, data, varItems, retVar)
-            if(result != null) {
-                return result
-            }
+        val foundIntrinsic2 = IntrinsicRegistry.lookup(
+            expression.symbol.owner.parent.kotlinFqName.asString() + "." +
+                    (expression.symbol.owner.name.identifierOrNullIfSpecial ?: "")
+        )
+        if(foundIntrinsic2 != null) {
+            val ctx = IntrinsicCtx(expression, data, varItems, retVar)
+            foundIntrinsic2(ctx)
+            return retVar
         }
 
         if(owner.isOverridable) {
@@ -265,7 +275,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
                 .singleton("1", StringItem(expression.symbol.owner.name.asString()))
                 .singleton("2", expression.value.accept(this, data))
         ))
-        return out;
+        return out
     }
 
     override fun visitStringConcatenation(expression: IrStringConcatenation, data: CodegenCtx): VarItem {
@@ -291,7 +301,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
                 "=",
                 Args.create()
                     .singleton("0", condValue)
-                    .plural("1", listOf(NumberItem("0")))
+                    .plural("1", listOf(data.TRUE))
             ))
             data.emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.NORMAL))
             data.emit(SetVariable(
@@ -318,7 +328,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
             "=",
             Args.create()
                 .singleton("0", condValue)
-                .plural("1", listOf(NumberItem("1")))
+                .plural("1", listOf(data.FALSE))
         ))
         data.emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.NORMAL))
         data.emit(Control("StopRepeat", Args.create()))
@@ -326,7 +336,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         loop.body?.accept(this, data)
 
         data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.REPEAT))
-        return NumberItem("0")
+        return data.UNIT
     }
 
     override fun visitDoWhileLoop(loop: IrDoWhileLoop, data: CodegenCtx): VarItem {
@@ -341,7 +351,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
             "=",
             Args.create()
                 .singleton("0", condValue)
-                .plural("1", listOf(NumberItem("1")))
+                .plural("1", listOf(data.FALSE))
         ))
         data.emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.NORMAL))
         data.emit(Control("StopRepeat", Args.create()))
@@ -349,7 +359,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
 
         data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.REPEAT))
 
-        return NumberItem("0")
+        return data.UNIT
     }
 
     override fun visitGetObjectValue(expression: IrGetObjectValue, data: CodegenCtx): VarItem {

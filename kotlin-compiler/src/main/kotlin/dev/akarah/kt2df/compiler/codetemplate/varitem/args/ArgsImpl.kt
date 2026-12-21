@@ -80,6 +80,13 @@ class ArgsImpl(
     }
 
     override fun singleton(
+        item: VarItem
+    ): Args {
+        slots["${slots.size}"] = ArgsSlot.Singleton(item)
+        return this
+    }
+
+    override fun singleton(
         slot: String,
         item: VarItem
     ): Args {
@@ -92,6 +99,11 @@ class ArgsImpl(
         list: VarItem
     ): Args {
         slots[slot] = ArgsSlot.PluralListRef(list)
+        return this
+    }
+
+    override fun plural(list: List<VarItem>): Args {
+        slots["${slots.size}"] = ArgsSlot.Plural(list)
         return this
     }
 
