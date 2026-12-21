@@ -19,6 +19,7 @@ class ChestArgs : Args {
 
     val items: MutableList<VarItem> = mutableListOf()
     val tags: MutableList<BlockTag> = mutableListOf()
+    val slots: MutableMap<String, Any> = mutableMapOf()
 
     override fun singleton(slot: String, item: VarItem): Args {
         if(item is BlockTag) {
@@ -26,6 +27,7 @@ class ChestArgs : Args {
         } else {
             items.add(item)
         }
+        slots[slot] = item
         return this
     }
 
@@ -34,6 +36,7 @@ class ChestArgs : Args {
         list: VarItem
     ): Args {
         items.add(list)
+        slots[slot] = list
         return this
     }
 
@@ -42,6 +45,7 @@ class ChestArgs : Args {
         list: List<VarItem>
     ): Args {
         list.forEach { items.add(it) }
+        slots[slot] = list
         return this
     }
 
@@ -51,12 +55,29 @@ class ChestArgs : Args {
         elements: Args
     ): Args {
         elements.applyToOtherArgs(this)
+        slots[slot] = Pair(variant, elements)
         return this
     }
 
     override fun applyToOtherArgs(args: Args) {
         this.tags.forEach { args.singleton("0", it) }
         this.items.forEach { args.singleton("0", it) }
+    }
+
+    override fun lookupSingleton(slot: String): VarItem? {
+        return this.slots[slot] as VarItem?
+    }
+
+    override fun lookupPluralListRef(slot: String): VarItem? {
+        return this.slots[slot] as VarItem?
+    }
+
+    override fun lookupPlural(slot: String): List<VarItem>? {
+        return this.slots[slot] as List<VarItem>?
+    }
+
+    override fun lookupChoice(slot: String): Pair<Int, Args>? {
+        return this.slots[slot] as Pair<Int, Args>?
     }
 
     override fun json(codeblockId: String, action: String): JsonObject {
