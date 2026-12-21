@@ -19,6 +19,10 @@ data class CodeTemplate(
         }
     }
 
+    fun withCode(data: CodeData): CodeTemplate {
+        return CodeTemplate(author, name, version, data)
+    }
+
     fun codeJson(): JsonElement {
         return code.json()
     }
