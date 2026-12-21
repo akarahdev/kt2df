@@ -16,7 +16,13 @@ import org.jetbrains.kotlin.ir.util.render
 import kotlin.math.exp
 
 fun IntrinsicRegistry.actions() {
-    register("diamondfire.codeblocks.playeraction.teleport") {
+    register("diamondfire.codeblocks.playeraction.playerTeleport") {
         playerAction("Teleport", args { singleton(params[0]) })
+    }
+    register("diamondfire.codeblocks.selectobject.selectPlayerByName") {
+        selectObject("PlayerName", args { singleton(params[0]) })
+    }
+    register("diamondfire.codeblocks.selectobject.selectNone") {
+        selectObject("Reset", args {})
     }
 }

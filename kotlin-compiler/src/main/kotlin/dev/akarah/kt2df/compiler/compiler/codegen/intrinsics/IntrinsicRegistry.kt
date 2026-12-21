@@ -7,6 +7,7 @@ object IntrinsicRegistry {
         this.comparisons()
         this.arithmetic()
         this.actions()
+        this.locationActions()
     }
 
     fun register(id: String, func: IntrinsicCtx.() -> Unit) {

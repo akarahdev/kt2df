@@ -1,4 +1,8 @@
+import diamondfire.values.Player
+import diamondfire.values.loc
+
 fun main() {
-    val x = 1 + 3
+    val p = Player("Endistic")
+    p.teleport(loc(10.0, 90.0, 10.0, 0.0, 0.0))
 }
 
