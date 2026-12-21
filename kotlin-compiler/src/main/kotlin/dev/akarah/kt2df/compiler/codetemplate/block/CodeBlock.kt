@@ -1,12 +1,11 @@
 package dev.akarah.kt2df.compiler.codetemplate.block
 
-import dev.akarah.kt2df.compiler.codetemplate.TemplateElement
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-interface CodeBlock : TemplateElement {
+sealed interface CodeBlock : TemplateElement {
     fun blockId(): String? = null
     fun action(): String? = null
     fun data(): String? = null

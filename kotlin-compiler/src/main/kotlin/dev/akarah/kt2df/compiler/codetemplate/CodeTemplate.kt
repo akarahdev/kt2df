@@ -9,8 +9,8 @@ data class CodeTemplate(
     val name: String,
     val version: Int,
     val code: CodeData
-) : TemplateElement {
-    override fun json(): JsonElement {
+) {
+    fun json(): JsonElement {
         return buildJsonObject {
             put("author", author)
             put("name", name)

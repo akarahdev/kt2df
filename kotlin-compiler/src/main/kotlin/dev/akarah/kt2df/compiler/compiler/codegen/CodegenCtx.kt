@@ -1,13 +1,10 @@
 package dev.akarah.kt2df.compiler.compiler.codegen
 
-import dev.akarah.kt2df.compiler.codetemplate.TemplateElement
-import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
-import dev.akarah.kt2df.compiler.codetemplate.block.IfVariable
+import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
 import dev.akarah.kt2df.compiler.codetemplate.block.SetVariable
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
-import org.jetbrains.kotlin.ir.util.kotlinFqName
 
 class CodegenCtx {
     val blocks = mutableListOf<TemplateElement>()

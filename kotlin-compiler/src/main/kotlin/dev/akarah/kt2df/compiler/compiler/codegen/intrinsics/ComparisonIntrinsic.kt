@@ -10,8 +10,6 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
 import dev.akarah.kt2df.compiler.compiler.codegen.CodegenCtx
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.util.kotlinFqName
-import org.jetbrains.kotlin.ir.util.render
-import kotlin.math.exp
 
 object ComparisonIntrinsic : CallIntrinsicProvider {
     override fun map(

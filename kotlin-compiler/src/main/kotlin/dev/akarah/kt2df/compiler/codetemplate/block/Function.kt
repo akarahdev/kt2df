@@ -1,7 +1,6 @@
 package dev.akarah.kt2df.compiler.codetemplate.block
 
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
-import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
 
 class Function(val data: String, val args: List<ParameterItem>) : CodeBlock {

@@ -1,6 +1,5 @@
 package dev.akarah.kt2df.compiler.codetemplate.block
 
-import dev.akarah.kt2df.compiler.codetemplate.TemplateElement
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
