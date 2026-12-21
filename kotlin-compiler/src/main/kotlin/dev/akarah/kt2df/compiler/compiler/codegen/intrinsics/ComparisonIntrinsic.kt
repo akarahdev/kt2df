@@ -1,5 +1,6 @@
 package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics
 
+import dev.akarah.kt2df.compiler.compiler.codegen.ifVar
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
 
 fun IntrinsicRegistry.comparisons() {
