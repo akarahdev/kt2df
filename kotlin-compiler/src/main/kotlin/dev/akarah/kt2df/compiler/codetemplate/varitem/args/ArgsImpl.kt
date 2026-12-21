@@ -50,16 +50,18 @@ class ArgsImpl(
                         idx++
                         count++
                     }
-                    is ArgsSlot.Singleton -> {
+                    is ArgsSlot.Singleton if slot.value !is BlockTag -> {
                         slots.add(ChestSlot(idx, slot.value))
                         idx++
                         count++
                     }
+                    else -> {}
                 }
             }
 
             var idx2 = 26
-            for(entry in args.slots) {
+            val rv = args.slots.entries.reversed().associate { it.toPair() }
+            for(entry in rv) {
                 val slot = entry.value
                 if(slot is ArgsSlot.Singleton && slot.value is BlockTag) {
                     slots.add(ChestSlot(idx2, slot.value))

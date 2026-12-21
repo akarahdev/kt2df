@@ -1,0 +1,15 @@
+package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.action
+
+import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
+import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicRegistry
+import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicRegistry.register
+
+fun IntrinsicRegistry.playerActions() {
+    register("diamondfire.codeblocks.playeraction.playerTeleport") {
+        playerAction("Teleport", args {
+            singleton(blockTag("Keep Velocity", "False"))
+            singleton(blockTag("Keep Current Rotation", "False"))
+            singleton(params[0])
+        })
+    }
+}
