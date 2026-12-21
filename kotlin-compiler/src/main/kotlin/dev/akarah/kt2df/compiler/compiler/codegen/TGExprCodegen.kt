@@ -299,6 +299,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
             data.emit(Control("StopRepeat", Args.create()))
             data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
         }
+        data.emit(Control("StopRepeat", Args.create()))
         data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.REPEAT))
         return out
     }
