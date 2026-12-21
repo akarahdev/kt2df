@@ -21,6 +21,12 @@ object ComparisonIntrinsic : CallIntrinsicProvider {
         returnIn: VariableItem
     ): VarItem? {
         val out = data.tempVar()
+        data.emit(SetVariable(
+            "=",
+            Args.create()
+                .singleton("0", out)
+                .singleton("1", NumberItem("0"))
+        ))
         when(expression.symbol.owner.kotlinFqName.asString()) {
             "kotlin.internal.ir.greater" -> data.emit(IfVariable(
                 ">",
