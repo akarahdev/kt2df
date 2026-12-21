@@ -86,6 +86,13 @@ class TGDispatcher(
             ))
         }
 
+        ctx.emit(SetVariable(
+            "=",
+            Args.create()
+                .singleton("0", ctx.localVar("this"))
+                .singleton("1", VariableItem("thisReference", VariableItem.Scope.LINE))
+        ))
+
         try {
             body.accept(TGExprCodegen(), ctx)
         } catch (e: Exception) {
