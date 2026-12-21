@@ -25,6 +25,7 @@ import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrDoWhileLoop
 import org.jetbrains.kotlin.ir.expressions.IrExpressionBody
 import org.jetbrains.kotlin.ir.expressions.IrGetField
+import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrInstanceInitializerCall
 import org.jetbrains.kotlin.ir.expressions.IrReturn
@@ -176,23 +177,9 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
     override fun visitConstructorCall(expression: IrConstructorCall, data: CodegenCtx): VarItem {
         val params = expression.arguments.mapNotNull { x -> x?.accept(this, data) }
         val retVar = data.tempVar()
-        val allocation = data.allocateAtRuntime()
-
-        data.emit(SetVariable(
-            "CreateDict",
-            Args.create()
-                .singleton("0", VariableItem("%var(${allocation.data})", VariableItem.Scope.GAME))
-        ))
-
-        data.emit(SetVariable(
-            "SetDictValue",
-            Args.create()
-                .singleton("0", VariableItem("%var(${allocation.data})", VariableItem.Scope.GAME))
-                .singleton("1", StringItem("__class"))
-                .singleton("2", StringItem(
-                    expression.symbol.owner.kotlinFqName.asString().removeSuffix(".<init>")
-                ))
-        ))
+        val allocation = data.allocateAtRuntime(
+            expression.symbol.owner.kotlinFqName.asString().removeSuffix(".<init>")
+        )
 
         val args =  Args.create()
             .singleton("return", retVar)
@@ -358,5 +345,39 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.REPEAT))
 
         return NumberItem("0")
+    }
+
+    override fun visitGetObjectValue(expression: IrGetObjectValue, data: CodegenCtx): VarItem {
+        val fqName = expression.symbol.owner.kotlinFqName.asString()
+        val objectVar = VariableItem("object.$fqName", VariableItem.Scope.GAME);
+        data.emit(IfVariable(
+            "VarExists",
+            Args.create()
+                .singleton("0", objectVar),
+            "NOT"
+        ))
+        data.emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.NORMAL))
+
+        val tmp = data.allocateAtRuntime(fqName)
+        val retVar = data.tempVar()
+
+        val args =  Args.create()
+            .singleton("return", retVar)
+            .singleton("thisReference", tmp)
+
+        data.emit(CallFunction(
+            "${expression.symbol.owner.kotlinFqName.asString()}.<init>",
+            args
+        ))
+
+        data.emit(SetVariable(
+            "=",
+            Args.create()
+                .singleton("0", objectVar)
+                .singleton("1", tmp)
+        ))
+
+        data.emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
+        return objectVar
     }
 }
