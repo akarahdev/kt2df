@@ -17,10 +17,10 @@ interface Args {
 
     fun applyToOtherArgs(args: Args)
 
-    fun lookupSingleton(slot: String): VarItem?
-    fun lookupPluralListRef(slot: String): VarItem?
-    fun lookupPlural(slot: String): List<VarItem>?
-    fun lookupChoice(slot: String): Pair<Int, Args>?
+    fun lookupSingleton(slot: String): VarItem
+    fun lookupPluralListRef(slot: String): VarItem
+    fun lookupPlural(slot: String): List<VarItem>
+    fun lookupChoice(slot: String): Pair<Int, Args>
 
     fun json(codeblockId: String, action: String): JsonObject
 }

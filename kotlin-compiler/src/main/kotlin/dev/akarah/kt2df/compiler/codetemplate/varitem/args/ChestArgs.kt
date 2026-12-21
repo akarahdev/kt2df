@@ -64,20 +64,20 @@ class ChestArgs : Args {
         this.items.forEach { args.singleton("0", it) }
     }
 
-    override fun lookupSingleton(slot: String): VarItem? {
-        return this.slots[slot] as VarItem?
+    override fun lookupSingleton(slot: String): VarItem {
+        return this.slots[slot] as VarItem
     }
 
-    override fun lookupPluralListRef(slot: String): VarItem? {
-        return this.slots[slot] as VarItem?
+    override fun lookupPluralListRef(slot: String): VarItem {
+        return this.slots[slot] as VarItem
     }
 
-    override fun lookupPlural(slot: String): List<VarItem>? {
-        return this.slots[slot] as List<VarItem>?
+    override fun lookupPlural(slot: String): List<VarItem> {
+        return this.slots[slot] as List<VarItem>
     }
 
-    override fun lookupChoice(slot: String): Pair<Int, Args>? {
-        return this.slots[slot] as Pair<Int, Args>?
+    override fun lookupChoice(slot: String): Pair<Int, Args> {
+        return this.slots[slot] as Pair<Int, Args>
     }
 
     override fun json(codeblockId: String, action: String): JsonObject {
