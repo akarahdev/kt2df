@@ -1,8 +1,10 @@
-fun defaultFunc(x: Int, y: Int = 10, z: Double) {
+class MyThing(val x: Int) {
 
 }
 
 fun main() {
-    defaultFunc(10, z = 2.0)
+    for(i in 1..1000) {
+        val x = MyThing(5)
+    }
 }
 

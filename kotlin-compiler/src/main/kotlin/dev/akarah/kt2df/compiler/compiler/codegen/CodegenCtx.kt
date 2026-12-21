@@ -28,11 +28,18 @@ class CodegenCtx {
     fun allocateAtRuntime(fqName: String): VariableItem {
         val variable = tempVar()
 
+
+        emit(SetVariable(
+            "+=",
+            Args.create()
+                .singleton("0", VariableItem("allocs", VariableItem.Scope.GAME))
+        ))
+
         this.emit(SetVariable(
             "=",
             Args.create()
                 .singleton("0", variable)
-                .singleton("1", StringItem("%random(1,10000000000)"))
+                .singleton("1", VariableItem("allocs", VariableItem.Scope.GAME))
         ))
 
         this.emit(SetVariable(
