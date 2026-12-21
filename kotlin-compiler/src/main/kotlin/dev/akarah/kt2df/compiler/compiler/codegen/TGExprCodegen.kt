@@ -121,6 +121,10 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
                 .singleton("0", data.returnVar())
                 .singleton("1", expression.value.accept(this, data))
         ))
+        data.emit(Control(
+            "Return",
+            Args.create()
+        ))
         return data.returnVar()
     }
 
