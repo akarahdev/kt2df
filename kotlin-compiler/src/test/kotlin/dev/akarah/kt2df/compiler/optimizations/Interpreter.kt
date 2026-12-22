@@ -144,6 +144,15 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
             "GetDictValue" -> dict(evaluate(values[0], line))[show(evaluate(values[1], line))] ?: 0.0
             "SetDictValue" -> dict(target.value) + (show(evaluate(values[0], line)) to evaluate(values[1], line))
             "SetAllCoords" -> numbers().joinToString(prefix = "loc(", postfix = ")")
+            "GetCoord" -> {
+                val tag = block.args.keys().firstNotNullOf { key ->
+                    ((block.args.lookup(key) as? ArgsSlot.Singleton)?.value as? BlockTag)?.takeIf { it.tag == "Coordinate" }
+                }
+                val coords = show(evaluate(values.single(), line)).removeSurrounding("loc(", ")").split(", ")
+                coords.getOrNull(listOf("X", "Y", "Z", "Pitch", "Yaw").indexOf(tag.option))?.toDoubleOrNull() ?: 0.0
+            }
+            "CreateList" -> values.map { evaluate(it, line) }
+            "AppendValue" -> (target.value as? List<*> ?: listOf<Any>()) + values.map { evaluate(it, line) }
             else -> error("Unsupported set variable ${block.action}")
         }
     }

@@ -21,23 +21,5 @@ class IrDumpExtension : IrGenerationExtension {
         val lv = LogGenerationVisitor()
         moduleFragment.acceptVoid(lv)
         lv.writeLog()
-
-        File("./blah.txt").writeText(
-            CodeTemplate(
-                "Endistic",
-                "h",
-                1,
-                CodeData(listOf(
-                    PlayerEvent("Join"),
-                    PlayerAction(
-                        "SendMessage",
-                        Args.create()
-                            .singleton("0", BlockTag("Inherit Styles", "True"))
-                            .singleton("1", BlockTag("Text Value Merging", "No spaces"))
-                            .singleton("2", BlockTag("Alignment Mode", "Regular"))
-                    )
-                ))
-            ).codeJson().toString()
-        )
     }
 }

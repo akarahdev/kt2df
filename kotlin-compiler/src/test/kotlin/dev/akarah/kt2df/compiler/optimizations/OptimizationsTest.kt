@@ -137,6 +137,55 @@ class OptimizationsTest {
         assertSameBehavior(listOf(main), result)
     }
 
+    private fun CodegenCtx.getCoord(target: VarItem, location: VarItem, coordinate: String) = setVar("GetCoord", args {
+        singleton(blockTag("Coordinate Type", "Plot coordinate"))
+        singleton(blockTag("Coordinate", coordinate))
+        singleton(target)
+        singleton(location)
+    })
+
+    @Test
+    fun `coordinates are read straight into the return variable`() {
+        val getter = template("Location.x", ret, param("<this>")) {
+            val self = tempVar()
+            val out = tempVar()
+            set(self, localVar("<this>"))
+            getCoord(out, self, "X")
+            set(returnVar(), out)
+            control("Return", Args.create())
+        }
+        val expected = template("Location.x", ret, param("<this>")) {
+            getCoord(returnVar(), localVar("<this>"), "X")
+        }
+        assertEquals(expected.blocks.json(), optimize(listOf(getter), CopyElision).single().blocks.json())
+    }
+
+    @Test
+    fun `lists are only copied if the original is used again`() {
+        fun program(useOriginal: Boolean) = template("main") {
+            val copy = tempVar()
+            setVar("CreateList", args { singleton(localVar("x")); plural(num(1), num(2)) })
+            set(copy, localVar("x"))
+            setVar("AppendValue", args { singleton(copy); plural(num(3)) })
+            log(copy)
+            if(useOriginal) log(localVar("x"))
+        }
+        for(useOriginal in listOf(true, false)) {
+            val main = program(useOriginal)
+            val result = optimize(listOf(main), CopyElision)
+            assertSameBehavior(listOf(main), result)
+            assertEquals(main.blocks.size - (if(useOriginal) 0 else 1), result.single().blocks.size)
+        }
+    }
+
+    @Test
+    fun `popping from a list is kept even if the value is unused`() {
+        val main = template("main") {
+            setVar("PopListValue", args { singleton(tempVar()); singleton(gameVar("list")); singleton(num(1)) })
+        }
+        assertEquals(main.blocks.json(), optimize(listOf(main), CopyElision).single().blocks.json())
+    }
+
     // ---- function inlining ----
 
     private val double = template("double", ret, param("x")) {
@@ -320,7 +369,7 @@ class OptimizationsTest {
         }
 
         private fun CodegenCtx.statement(callable: Int, depth: Int, inLoop: Boolean) {
-            when(random.nextInt(20)) {
+            when(random.nextInt(24)) {
                 in 0..5 -> set(variable(), value())
                 6, 7 -> setVar(listOf("+", "-", "x").random(random), args { singleton(variable()); plural(value(), value()) })
                 8 -> setVar("+=", args { singleton(variable()); singleton(num(1)) })
@@ -355,6 +404,10 @@ class OptimizationsTest {
                     }
                 }
                 18 -> if(inLoop) control(listOf("StopRepeat", "Skip").random(random), Args.create())
+                20 -> setVar("SetAllCoords", args { singleton(variable()); plural(*Array(5) { value() }) })
+                21 -> getCoord(variable(), variable(), listOf("X", "Y", "Z").random(random))
+                22 -> setVar("CreateList", args { singleton(variable()); plural(value(), value()) })
+                23 -> setVar("AppendValue", args { singleton(variable()); plural(value()) })
                 19 -> if(depth > 0 && random.nextInt(3) == 0) control("Return", Args.create())
             }
         }

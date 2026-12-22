@@ -30,13 +30,32 @@ internal enum class Access {
     REFERENCE
 }
 
-/** Set Variable actions that only overwrite their first argument, using the values of the others. */
-private val OVERWRITING = setOf(
-    "=", "+", "-", "x", "/", "%", "String", "CreateDict", "GetDictValue", "SetAllCoords"
+/**
+ * Set Variable actions that update their first argument in place, using the values of the others.
+ *
+ * Any action that isn't listed here or in [OPAQUE] is assumed to only overwrite its first argument, using
+ * the values of the others. Many actions also work in place if their optional input is left out, such as
+ * `SetCoord(loc, 5)` instead of `SetCoord(loc, loc, 5)`. Intrinsics must always pass that input, or the
+ * previous value of the variable is considered unused.
+ */
+private val IN_PLACE = setOf(
+    "+=", "-=", "RmText",
+    // Lists
+    "AppendValue", "AppendList", "SetListValue", "InsertListValue", "RemoveListValue", "RemoveListIndex",
+    // Dictionaries
+    "SetDictValue", "AppendDict", "RemoveDictEntry", "ClearDict",
+    // Dialogs
+    "DialogTitle", "DialogColumns", "SetDialogType", "DialogBodyText", "DialogBodyItem", "AddDialogButton",
+    "DialogInputText", "DialogInputOption", "DialogInputBool", "DialogInputRange", "RemDialogInputID"
 )
 
-/** Set Variable actions that update their first argument in place, using the values of the others. */
-private val IN_PLACE = setOf("+=", "-=", "SetDictValue")
+/** Set Variable actions that write to several variables, or do more than setting variables. */
+private val OPAQUE = setOf(
+    "PopListValue", "DestructureList", "RaycastEntity", "RaycastBlock", "PurgeVars", "WebResponse",
+    "LoadBucket", "SaveBucket", "SaveUnloadBucket", "PurgeBucket", "GetBucketVar", "GetBucketVars"
+)
+
+private fun SetVariable.isOverwriting() = action !in IN_PLACE && action !in OPAQUE
 
 /**
  * Parameters with this prefix are used by split functions to tell their caller where to continue.
@@ -63,9 +82,9 @@ internal class Effects(templates: List<CodeData>) {
         val index = argument.index ?: return Access.READ
         return when(element) {
             is SetVariable -> when {
-                element.action !in OVERWRITING && element.action !in IN_PLACE -> Access.REFERENCE
+                element.action in OPAQUE -> Access.REFERENCE
                 index > 0 -> Access.READ
-                element.action in OVERWRITING -> Access.WRITE
+                element.isOverwriting() -> Access.WRITE
                 else -> Access.REFERENCE
             }
             is IfVariable -> if(element.action in COMPARISONS) Access.READ else Access.REFERENCE
@@ -125,7 +144,7 @@ internal class Effects(templates: List<CodeData>) {
     fun writesShared(element: TemplateElement): Boolean = when(element) {
         is Bracket, is Else, is IfVariable -> false
         is Control -> element.action !in setOf("Return", "StopRepeat", "Skip")
-        is SetVariable -> element.action !in OVERWRITING && element.action !in IN_PLACE ||
+        is SetVariable -> element.action in OPAQUE ||
                 element.arguments().any {
                     it.item is VariableItem && !it.item.isLineVar() && access(element, it) != Access.READ
                 }
@@ -134,7 +153,7 @@ internal class Effects(templates: List<CodeData>) {
 
     /** The variable this block sets, if setting it is the only thing the block does. */
     fun pureTarget(element: TemplateElement): String? {
-        if(element !is SetVariable || element.action !in OVERWRITING) return null
+        if(element !is SetVariable || !element.isOverwriting()) return null
         val target = element.arguments().find { it.index == 0 }?.item ?: return null
         return if(target.isLineVar()) target.data else null
     }

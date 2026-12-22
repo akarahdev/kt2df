@@ -11,9 +11,7 @@ import org.jetbrains.kotlin.ir.visitors.acceptVoid
 import org.jetbrains.kotlin.utils.addToStdlib.ifNotEmpty
 import java.io.File
 
-class CodeTemplateGeneratorExtension(
-
-) : IrGenerationExtension {
+class CodeTemplateGeneratorExtension : IrGenerationExtension {
 
     override fun generate(
         moduleFragment: IrModuleFragment,
