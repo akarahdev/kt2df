@@ -12,7 +12,7 @@ import org.jetbrains.kotlin.utils.addToStdlib.ifNotEmpty
 import java.io.File
 
 class CodeTemplateGeneratorExtension(
-    val enableOptimizations: Boolean = true
+
 ) : IrGenerationExtension {
 
     override fun generate(
@@ -21,22 +21,6 @@ class CodeTemplateGeneratorExtension(
     ) {
         val dispatcher = TGDispatcher()
         moduleFragment.acceptVoid(dispatcher)
-
-        val templates: List<CodeTemplate> = if(enableOptimizations) {
-            var templates = dispatcher.templates.toList()
-            for(opt in TemplateOptimization.pipeline()) {
-                templates = templates.flatMap { opt.optimize(it, templates) }
-            }
-            templates.map { CodeTemplate("kt2df", "", 1, it) }
-        } else {
-            dispatcher.templates.map { CodeTemplate("kt2df", "", 1, it) }
-        }
-
-        File("./templates.txt").writeText(
-            templates.map { x -> x.codeJson() }
-                .joinToString("\n")
-        )
-
-        TCServer.place(templates)
+        ExtensionCodeStorage.templates.addAll(dispatcher.templates)
     }
 }
