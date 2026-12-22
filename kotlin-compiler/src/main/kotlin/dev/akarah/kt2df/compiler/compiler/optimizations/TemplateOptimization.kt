@@ -6,9 +6,10 @@ import dev.akarah.kt2df.compiler.codetemplate.CodeTemplate
 interface TemplateOptimization {
     companion object {
         fun pipeline(): List<TemplateOptimization> = listOf(
-            // copy elision
-            // function inlining non-destructive
-            // code template splitting
+            CopyElision,
+            FunctionInlining(maxInlineBlocks = 12),
+            CopyElision,
+            TemplateSplitting(maxLength = 300)
         )
     }
 

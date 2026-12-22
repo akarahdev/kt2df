@@ -5,7 +5,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-interface VarItem {
+sealed interface VarItem {
     fun id(): String
 
     fun data(codeblockId: String, action: String): JsonElement

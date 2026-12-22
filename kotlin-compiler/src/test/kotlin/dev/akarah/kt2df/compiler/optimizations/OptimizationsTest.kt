@@ -1,0 +1,358 @@
+package dev.akarah.kt2df.compiler.optimizations
+
+import dev.akarah.kt2df.compiler.codetemplate.CodeData
+import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
+import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
+import dev.akarah.kt2df.compiler.codetemplate.block.Function
+import dev.akarah.kt2df.compiler.codetemplate.block.SelectObject
+import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
+import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
+import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
+import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
+import dev.akarah.kt2df.compiler.compiler.codegen.CodegenCtx
+import dev.akarah.kt2df.compiler.compiler.codegen.elseBlock
+import dev.akarah.kt2df.compiler.compiler.codegen.ifVar
+import dev.akarah.kt2df.compiler.compiler.codegen.repeat
+import dev.akarah.kt2df.compiler.compiler.optimizations.CopyElision
+import dev.akarah.kt2df.compiler.compiler.optimizations.FunctionInlining
+import dev.akarah.kt2df.compiler.compiler.optimizations.TemplateOptimization
+import dev.akarah.kt2df.compiler.compiler.optimizations.TemplateSplitting
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class OptimizationsTest {
+    private val ret = ParameterItem("return", DfType.VARIABLE)
+
+    private fun param(name: String) = ParameterItem("local-$name", DfType.ANY)
+
+    private fun template(name: String, vararg params: ParameterItem, body: CodegenCtx.() -> Unit): CodeData {
+        val ctx = CodegenCtx()
+        ctx.function(name, params.toList())
+        ctx.body()
+        return CodeData(ctx.blocks)
+    }
+
+    private fun CodegenCtx.set(target: VarItem, value: VarItem) =
+        setVar("=", args { singleton(target); singleton(value) })
+
+    private fun CodegenCtx.log(vararg values: VarItem) = playerAction("SendMessage", args { plural(*values) })
+
+    private fun optimize(templates: List<CodeData>, vararg passes: TemplateOptimization): List<CodeData> =
+        passes.fold(templates) { current, pass -> current.flatMap { pass.optimize(it, current) } }
+
+    private fun CodeData.name() = (blocks.first() as Function).data
+
+    private fun List<TemplateElement>.json() = this.map { it.json().toString() }
+
+    /** Checks that both programs do the same, for either way that reference parameters could work. */
+    private fun assertSameBehavior(before: List<CodeData>, after: List<CodeData>, message: String = "") {
+        for(alias in listOf(true, false)) {
+            val expected = try {
+                Interpreter(before, alias).run("main")
+            } catch(_: Interpreter.OutOfSteps) {
+                continue
+            }
+            assertEquals(expected, Interpreter(after, alias, maxSteps = 2_000_000).run("main"), message)
+        }
+    }
+
+    // ---- copy elision ----
+
+    @Test
+    fun `getter reads the field straight into the return variable`() {
+        val getter = template("Player.<get-name>", ret, param("<this>")) {
+            val self = tempVar()
+            val out = tempVar()
+            set(self, localVar("<this>"))
+            setVar("GetDictValue", args {
+                singleton(out)
+                singleton(gameVar("%var(${self.data})"))
+                singleton(str("name"))
+            })
+            set(returnVar(), out)
+            control("Return", Args.create())
+        }
+        val expected = template("Player.<get-name>", ret, param("<this>")) {
+            setVar("GetDictValue", args {
+                singleton(returnVar())
+                singleton(gameVar("%var(local-<this>)"))
+                singleton(str("name"))
+            })
+        }
+        assertEquals(expected.blocks.json(), optimize(listOf(getter), CopyElision).single().blocks.json())
+    }
+
+    @Test
+    fun `copies are kept when the original changes`() {
+        val main = template("main") {
+            val old = tempVar()
+            set(localVar("x"), num(1))
+            set(old, localVar("x"))
+            setVar("+=", args { singleton(localVar("x")); singleton(num(1)) })
+            log(old, localVar("x"))
+        }
+        val result = optimize(listOf(main), CopyElision)
+        assertSameBehavior(listOf(main), result)
+        assertEquals(listOf("1, 2"), Interpreter(result, true).run("main"))
+    }
+
+    @Test
+    fun `values with text codes are not evaluated again`() {
+        val main = template("main") {
+            val roll = tempVar()
+            set(roll, NumberItem("%random(1,6)"))
+            log(roll, roll)
+        }
+        assertEquals(main.blocks.json(), optimize(listOf(main), CopyElision).single().blocks.json())
+    }
+
+    // ---- function inlining ----
+
+    private val double = template("double", ret, param("x")) {
+        setVar("+", args { singleton(returnVar()); plural(localVar("x"), localVar("x")) })
+    }
+
+    private val doubleTwice = template("main") {
+        val a = tempVar()
+        val b = tempVar()
+        callFunction("double", args { singleton("return", a); singleton("x", num(4)) })
+        callFunction("double", args { singleton("return", b); singleton("x", a) })
+        log(b)
+    }
+
+    @Test
+    fun `inlining keeps the original function`() {
+        val before = listOf(doubleTwice, double)
+        val after = optimize(before, FunctionInlining(1), CopyElision)
+        assertEquals(listOf("main", "double"), after.map { it.name() })
+        assertTrue(after[0].blocks.none { it is CallFunction })
+        assertEquals(4, after[0].blocks.size)
+        assertSameBehavior(before, after)
+    }
+
+    @Test
+    fun `functions over the limit are not inlined`() {
+        val after = optimize(listOf(doubleTwice, double), FunctionInlining(0))
+        assertEquals(doubleTwice.blocks.json(), after[0].blocks.json())
+    }
+
+    @Test
+    fun `recursive functions are not inlined`() {
+        val recursive = template("f", ret) { callFunction("f", args { singleton("return", returnVar()) }) }
+        val main = template("main") { callFunction("f", args { singleton("return", tempVar()) }) }
+        assertEquals(main.blocks.json(), optimize(listOf(main, recursive), FunctionInlining(50))[0].blocks.json())
+    }
+
+    @Test
+    fun `early returns do not leave the caller`() {
+        val sign = template("sign", ret, param("x")) {
+            ifVar("<", args { singleton(localVar("x")); singleton(num(0)) }) {
+                set(returnVar(), num(-1))
+                control("Return", Args.create())
+            }
+            set(returnVar(), num(1))
+        }
+        val main = template("main") {
+            for(value in listOf(-5, 5)) {
+                val out = tempVar()
+                callFunction("sign", args { singleton("return", out); singleton("x", num(value)) })
+                log(out)
+            }
+        }
+        val after = optimize(listOf(main, sign), CopyElision, FunctionInlining(20), CopyElision)
+        assertTrue(after[0].blocks.none { it is CallFunction })
+        assertSameBehavior(listOf(main, sign), after)
+        assertEquals(listOf("-1", "1"), Interpreter(after, false).run("main"))
+    }
+
+    // ---- template splitting ----
+
+    private fun assertFits(templates: List<CodeData>, maxLength: Int, message: String = "") {
+        for(template in templates) {
+            val length = template.blocks.size * TemplateSplitting.ELEMENT_LENGTH
+            assertTrue(length <= maxLength, "${template.name()} is $length long. $message")
+        }
+    }
+
+    @Test
+    fun `templates that fit are not split`() {
+        val main = template("main") { repeat(149) { log(num(it)) } }
+        assertEquals(listOf(main), TemplateSplitting(300).optimize(main, listOf(main)))
+    }
+
+    @Test
+    fun `long templates are split into as few parts as possible`() {
+        val main = template("main") { repeat(299) { log(num(it)) } }
+        val after = TemplateSplitting(350).optimize(main, listOf(main))
+        assertEquals(2, after.size)
+        assertFits(after, 350)
+        assertTrue(after[0].blocks.size - after[1].blocks.size in -2..2)
+        assertSameBehavior(listOf(main), after)
+    }
+
+    @Test
+    fun `a loop that is too long has its contents moved`() {
+        val main = template("main") {
+            repeat("Forever", Args.create()) {
+                setVar("+=", args { singleton(localVar("i")); singleton(num(1)) })
+                repeat(120) { idx ->
+                    log(localVar("i"), num(idx))
+                    ifVar("=", args { singleton(localVar("i")); singleton(num(idx + 3)) }) {
+                        control(if(idx % 2 == 0) "Skip" else "StopRepeat", Args.create())
+                    }
+                }
+                ifVar("=", args { singleton(localVar("i")); singleton(num(9)) }) {
+                    control("Return", Args.create())
+                }
+            }
+            log(str("done"))
+        }
+        val after = TemplateSplitting(100).optimize(main, listOf(main))
+        assertFits(after, 100)
+        assertSameBehavior(listOf(main), after)
+    }
+
+    @Test
+    fun `selections stay in one template`() {
+        val main = template("main") {
+            repeat(30) {
+                selectObject("PlayerName", args { singleton(str("Endistic")) })
+                log(num(it))
+                selectObject("Reset", Args.create())
+            }
+        }
+        val after = TemplateSplitting(60).optimize(main, listOf(main))
+        assertFits(after, 60)
+        for(template in after) {
+            assertEquals(0, template.blocks.count { it is SelectObject } % 2, template.name())
+        }
+    }
+
+    @Test
+    fun `more variables than a function can take`() {
+        val main = template("main") {
+            repeat(80) { set(localVar("v$it"), num(it)) }
+            repeat(80) { log(localVar("v$it")) }
+        }
+        val after = TemplateSplitting(200).optimize(main, listOf(main))
+        assertFits(after, 200)
+        for(template in after) assertTrue((template.blocks.first() as Function).args.size <= 25)
+        assertSameBehavior(listOf(main), after)
+    }
+
+    @Test
+    fun `limits without space for any code are rejected`() {
+        assertFailsWith<IllegalArgumentException> { TemplateSplitting(10) }
+    }
+
+    // ---- random programs ----
+
+    private inner class ProgramGenerator(private val random: Random) {
+        fun generate(size: Int): List<CodeData> {
+            val functions = mutableListOf<CodeData>()
+            for(idx in 0..3) {
+                functions.add(template(
+                    "f$idx", ret, ParameterItem("local-this", DfType.VARIABLE), param("a"), param("b")
+                ) {
+                    set(returnVar(), num(idx))
+                    statements(random.nextInt(1, 3 + idx * 3), idx, 0, false)
+                    if(random.nextBoolean()) {
+                        set(returnVar(), value())
+                        control("Return", Args.create())
+                    }
+                })
+            }
+            functions.add(template("main") {
+                statements(size, 4, 0, false)
+                for(name in names) log(lineVar(name))
+            })
+            return functions.shuffled(random)
+        }
+
+        private val names = listOf("t-1", "t-2", "t-3", "t-4", "local-a", "local-b", "local-x", "local-y")
+
+        private fun CodegenCtx.variable(): VarItem = when(random.nextInt(12)) {
+            0 -> gameVar("g")
+            1 -> gameVar("obj%var(${names.random(random)})")
+            else -> lineVar(names.random(random))
+        }
+
+        private fun CodegenCtx.value(): VarItem = when(random.nextInt(8)) {
+            0, 1 -> num(random.nextInt(4))
+            2 -> StringItem("<%var(${names.random(random)})>")
+            3 -> str("s")
+            else -> variable()
+        }
+
+        private fun CodegenCtx.statements(count: Int, callable: Int, depth: Int, inLoop: Boolean) {
+            repeat(count) { statement(callable, depth, inLoop) }
+        }
+
+        private fun CodegenCtx.statement(callable: Int, depth: Int, inLoop: Boolean) {
+            when(random.nextInt(20)) {
+                in 0..5 -> set(variable(), value())
+                6, 7 -> setVar(listOf("+", "-", "x").random(random), args { singleton(variable()); plural(value(), value()) })
+                8 -> setVar("+=", args { singleton(variable()); singleton(num(1)) })
+                9 -> setVar("String", args { singleton(variable()); plural(value(), value()) })
+                10 -> setVar("SetDictValue", args { singleton(variable()); singleton(str("k")); singleton(num(2)) })
+                11 -> setVar("GetDictValue", args { singleton(variable()); singleton(variable()); singleton(str("k")) })
+                12 -> log(value(), value())
+                13, 14 -> if(callable > 0) {
+                    val [out, self] = names.shuffled(random)
+                    callFunction("f${random.nextInt(callable)}", args {
+                        singleton("return", lineVar(out))
+                        singleton("local-this", lineVar(self))
+                        singleton("a", value())
+                        singleton("b", value())
+                    })
+                }
+                15, 16 -> if(depth < 4) {
+                    ifVar(listOf("=", "<", ">=").random(random), args { singleton(value()); singleton(value()) }) {
+                        statements(random.nextInt(0, 5), callable, depth + 1, inLoop)
+                    }
+                    if(random.nextBoolean()) elseBlock {
+                        statements(random.nextInt(0, 5), callable, depth + 1, inLoop)
+                    }
+                }
+                17 -> if(depth < 4) {
+                    val counter = lineVar("local-i$depth")
+                    set(counter, num(0))
+                    repeat("Forever", Args.create()) {
+                        setVar("+=", args { singleton(counter); singleton(num(1)) })
+                        ifVar(">", args { singleton(counter); singleton(num(3)) }) { control("StopRepeat", Args.create()) }
+                        statements(random.nextInt(1, 8), callable, depth + 1, true)
+                    }
+                }
+                18 -> if(inLoop) control(listOf("StopRepeat", "Skip").random(random), Args.create())
+                19 -> if(depth > 0 && random.nextInt(3) == 0) control("Return", Args.create())
+            }
+        }
+    }
+
+    @Test
+    fun `random programs behave the same after optimizing`() {
+        repeat(1000) { seed ->
+            val random = Random(seed)
+            val before = ProgramGenerator(random).generate(random.nextInt(5, 80))
+            val inlining = FunctionInlining(random.nextInt(0, 60))
+            val maxLength = random.nextInt(60, 200)
+            val splitting = TemplateSplitting(maxLength)
+
+            assertSameBehavior(before, optimize(before, CopyElision), "copy elision, seed $seed")
+            assertSameBehavior(before, optimize(before, inlining), "inlining, seed $seed")
+            val split = optimize(before, splitting)
+            assertFits(split, maxLength, "seed $seed")
+            assertSameBehavior(before, split, "splitting, seed $seed")
+            val all = optimize(before, CopyElision, inlining, CopyElision, splitting)
+            assertFits(all, maxLength, "seed $seed")
+            assertSameBehavior(before, all, "all, seed $seed")
+        }
+    }
+}
