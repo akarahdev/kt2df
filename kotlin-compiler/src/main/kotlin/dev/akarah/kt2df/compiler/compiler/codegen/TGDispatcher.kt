@@ -24,7 +24,7 @@ import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 import org.jetbrains.kotlin.name.Name
 
 class TGDispatcher(
-    val templates: MutableList<CodeTemplate> = mutableListOf()
+    val templates: MutableList<CodeData> = mutableListOf()
 ) : IrVisitorVoid() {
     override fun visitElement(element: IrElement) {
          element.acceptChildrenVoid(this)
@@ -84,12 +84,7 @@ class TGDispatcher(
             PluginRegistrar.configuration.reportException(e)
         }
 
-        templates.add(CodeTemplate(
-            "kt2df",
-            "h",
-            1,
-            CodeData(ctx.blocks)
-        ))
+        templates.add(CodeData(ctx.blocks))
     }
 
     private fun processFunction(function: IrSimpleFunction) {
@@ -131,12 +126,7 @@ class TGDispatcher(
             PluginRegistrar.configuration.reportException(e)
         }
 
-        templates.add(CodeTemplate(
-            "kt2df",
-            "h",
-            1,
-            CodeData(ctx.blocks)
-        ))
+        templates.add(CodeData(ctx.blocks))
     }
 }
 

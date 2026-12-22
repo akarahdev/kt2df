@@ -8,13 +8,5 @@ interface TemplateOptimization {
         fun pipeline(): List<TemplateOptimization> = listOf()
     }
 
-    fun optimize(data: CodeData): CodeData
-
-    fun combine(other: TemplateOptimization): TemplateOptimization {
-        return object : TemplateOptimization {
-            override fun optimize(data: CodeData): CodeData {
-                return other.optimize(this@TemplateOptimization.optimize(data))
-            }
-        }
-    }
+    fun optimize(data: CodeData, templates: List<CodeData>): List<CodeData>
 }

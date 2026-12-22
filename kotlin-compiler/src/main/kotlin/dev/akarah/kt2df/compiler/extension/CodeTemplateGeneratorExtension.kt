@@ -23,17 +23,13 @@ class CodeTemplateGeneratorExtension(
         moduleFragment.acceptVoid(dispatcher)
 
         val templates: List<CodeTemplate> = if(enableOptimizations) {
-            dispatcher.templates
-                .map {
-                    it.withCode(
-                        TemplateOptimization.pipeline()
-                            .reduceOrNull { x, y -> x.combine(y) }
-                            ?.optimize(it.code)
-                            ?: it.code
-                    )
-                }
+            var templates = dispatcher.templates.toList()
+            for(opt in TemplateOptimization.pipeline()) {
+                templates = templates.flatMap { opt.optimize(it, templates) }
+            }
+            templates.map { CodeTemplate("kt2df", "", 1, it) }
         } else {
-            dispatcher.templates
+            dispatcher.templates.map { CodeTemplate("kt2df", "", 1, it) }
         }
 
         File("./templates.txt").writeText(
