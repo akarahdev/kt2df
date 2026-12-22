@@ -10,4 +10,11 @@ class Player(val name: String) {
         playerTeleport(loc)
         selectReset()
     }
+
+    fun health(): Double {
+        selectPlayerName(name)
+        val o = gval<Double>("Current Health", "Selection")
+        selectReset()
+        return o
+    }
 }

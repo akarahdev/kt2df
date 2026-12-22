@@ -1,6 +1,7 @@
 package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics
 
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
+import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.action.gameValues
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.action.locationActions
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.action.playerActions
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.action.selectObjectActions
@@ -11,10 +12,13 @@ object IntrinsicRegistry {
     init {
         this.comparisons()
         this.arithmetic()
+        this.gameValues()
 
         this.locationActions()
+
         this.selectObjectActions()
         this.playerActions()
+
     }
 
     fun register(id: String, func: IntrinsicCtx.() -> Unit) {
