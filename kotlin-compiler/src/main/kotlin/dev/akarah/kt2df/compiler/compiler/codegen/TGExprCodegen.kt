@@ -314,7 +314,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
     override fun visitGetObjectValue(expression: IrGetObjectValue, data: CodegenCtx): VarItem {
         val fqName = expression.symbol.owner.kotlinFqName.asString()
         val objectVar = VariableItem("object.$fqName", VariableItem.Scope.GAME)
-        data.ifVar("VarExists", args { singleton(objectVar) }) {
+        data.ifVar("VarExists", args { singleton(objectVar) }, "NOT") {
             val tmp = data.allocateAtRuntime(fqName)
             val retVar = data.tempVar()
 
