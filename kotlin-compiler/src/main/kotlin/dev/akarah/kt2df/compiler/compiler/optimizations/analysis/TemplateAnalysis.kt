@@ -5,6 +5,7 @@ import dev.akarah.kt2df.compiler.codetemplate.block.Process
 import dev.akarah.kt2df.compiler.codetemplate.block.SelectObject
 import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.GameValueItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
@@ -130,8 +131,9 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
     }
 }
 
-/** Whether this item's text is free of text codes, which could give a different result when evaluated later. */
+/** Whether this item always has the same value, unlike text codes and game values, which could change when evaluated later. */
 private fun VarItem.isConstant(): Boolean {
+    if(this is GameValueItem) return false
     var constant = true
     this.mapText { if('%' in it) constant = false; it }
     return constant

@@ -19,5 +19,4 @@ sealed interface VarItem {
             put("data", data(codeblockId, action))
         }
     }
-
 }

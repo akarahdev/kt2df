@@ -22,12 +22,17 @@ import dev.akarah.kt2df.compiler.codetemplate.block.StartProcess
 import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.GameValueItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.LocationItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.PotionItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.SoundItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.TextItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VectorItem
 
 interface CodeBuilder {
     val TRUE get() = NumberItem("1")
@@ -105,6 +110,26 @@ interface CodeBuilder {
 
     fun text(value: String): TextItem {
         return TextItem(value)
+    }
+
+    fun loc(x: Double, y: Double, z: Double, pitch: Double = 0.0, yaw: Double = 0.0): LocationItem {
+        return LocationItem(x, y, z, pitch, yaw)
+    }
+
+    fun vec(x: Double, y: Double, z: Double): VectorItem {
+        return VectorItem(x, y, z)
+    }
+
+    fun sound(sound: String, pitch: Double, volume: Double): SoundItem {
+        return SoundItem(sound, pitch, volume)
+    }
+
+    fun potion(potion: String, duration: Int, amplifier: Int): PotionItem {
+        return PotionItem(potion, duration, amplifier)
+    }
+
+    fun gameValue(type: String, target: String = "Default"): GameValueItem {
+        return GameValueItem(type, target)
     }
 
     fun blockTag(tag: String, option: String): BlockTag {

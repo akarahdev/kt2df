@@ -134,8 +134,8 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         val foundIntrinsic = IntrinsicRegistry.lookup(expression.symbol.owner.kotlinFqName.asString())
         if(foundIntrinsic != null) {
             val ctx = IntrinsicCtx(expression, data, varItems, retVar)
-            foundIntrinsic(ctx)
-            return retVar
+            val overridden = foundIntrinsic(ctx)
+            return overridden ?: retVar
         }
 
         val foundIntrinsic2 = IntrinsicRegistry.lookup(
@@ -144,8 +144,8 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         )
         if(foundIntrinsic2 != null) {
             val ctx = IntrinsicCtx(expression, data, varItems, retVar)
-            foundIntrinsic2(ctx)
-            return retVar
+            val overridden = foundIntrinsic2(ctx)
+            return overridden ?: retVar
         }
 
         if(owner.isOverridable) {

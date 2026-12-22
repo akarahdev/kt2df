@@ -23,12 +23,17 @@ import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.ArgsSlot
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.GameValueItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.LocationItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.PotionItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.SoundItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.TextItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VectorItem
 
 /**
  * An item in a block's chest. [index] is its position among the block's arguments,
@@ -91,7 +96,7 @@ internal fun VarItem.mapText(transform: (String) -> String): VarItem = when(this
     is TextItem -> copy(data = transform(data))
     is NumberItem -> copy(data = transform(data))
     is BlockTag -> copy(variable = variable?.mapText(transform) as VariableItem?)
-    is ParameterItem -> this
+    is GameValueItem, is LocationItem, is ParameterItem, is PotionItem, is SoundItem, is VectorItem -> this
 }
 
 /** Rebuilds these args, passing every item through [transform]. */

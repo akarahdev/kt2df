@@ -113,6 +113,30 @@ class OptimizationsTest {
         assertEquals(main.blocks.json(), optimize(listOf(main), CopyElision).single().blocks.json())
     }
 
+    @Test
+    fun `game values are not evaluated again`() {
+        val main = template("main") {
+            val health = tempVar()
+            set(health, gameValue("Current Health"))
+            playerAction("Damage", args { singleton(num(1)) })
+            log(health)
+        }
+        assertEquals(main.blocks.json(), optimize(listOf(main), CopyElision).single().blocks.json())
+    }
+
+    @Test
+    fun `constant locations are forwarded`() {
+        val main = template("main") {
+            val spawn = tempVar()
+            set(spawn, loc(1.0, 2.0, 3.0))
+            log(spawn)
+        }
+        val expected = template("main") { log(loc(1.0, 2.0, 3.0)) }
+        val result = optimize(listOf(main), CopyElision)
+        assertEquals(expected.blocks.json(), result.single().blocks.json())
+        assertSameBehavior(listOf(main), result)
+    }
+
     // ---- function inlining ----
 
     private val double = template("double", ret, param("x")) {

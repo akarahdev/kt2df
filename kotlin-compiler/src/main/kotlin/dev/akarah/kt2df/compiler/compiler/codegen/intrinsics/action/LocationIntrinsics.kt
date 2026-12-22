@@ -1,6 +1,8 @@
-package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics
+package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.action
 
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
+import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicRegistry
 
 fun IntrinsicRegistry.locationActions() {
     register("diamondfire.values.loc") {

@@ -16,6 +16,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.ArgsSlot
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.LocationItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
@@ -179,6 +180,7 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
     private fun evaluate(item: VarItem, line: MutableMap<String, Cell>): Any = when(item) {
         is NumberItem -> text(item.data, line).toDouble()
         is StringItem -> text(item.data, line)
+        is LocationItem -> listOf(item.x, item.y, item.z, item.pitch, item.yaw).joinToString(prefix = "loc(", postfix = ")")
         is VariableItem -> {
             val name = text(item.data, line)
             (if(item.scope == VariableItem.Scope.LINE) line[name] else shared[name])?.value ?: 0.0
