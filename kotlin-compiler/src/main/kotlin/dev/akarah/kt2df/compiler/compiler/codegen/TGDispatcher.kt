@@ -6,7 +6,9 @@ import dev.akarah.kt2df.compiler.codetemplate.CodeTemplate
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
+import org.jetbrains.kotlin.backend.common.getCompilerMessageLocation
 import org.jetbrains.kotlin.backend.jvm.codegen.AnnotationCodegen.Companion.annotationClass
+import org.jetbrains.kotlin.backend.wasm.ir2wasm.locationTarget
 import org.jetbrains.kotlin.cli.reportException
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -18,19 +20,24 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrTypeAlias
 import org.jetbrains.kotlin.ir.expressions.IrAnnotation
 import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 import org.jetbrains.kotlin.name.Name
 
 class TGDispatcher(
-    val templates: MutableList<CodeData> = mutableListOf()
+    val templates: MutableList<CodeData> = mutableListOf(),
+    val eventFunctions: MutableMap<String, MutableList<String>> = mutableMapOf()
 ) : IrVisitorVoid() {
+    lateinit var currentFile: IrFile
+
     override fun visitElement(element: IrElement) {
          element.acceptChildrenVoid(this)
     }
 
     override fun visitFile(declaration: IrFile) {
+        this.currentFile = declaration
         for(declaration in declaration.declarations) {
             processDeclaration(declaration)
         }
@@ -62,6 +69,11 @@ class TGDispatcher(
     }
 
     private fun processConstructor(constructor: IrConstructor) {
+        val noExport = constructor.annotations.findByClass("diamondfire.intrinsics.annotations.NoExport")
+        if(noExport != null) {
+            return
+        }
+
         val ctx = CodegenCtx()
         val body = constructor.body!!
 
@@ -118,6 +130,22 @@ class TGDispatcher(
             ))
         } else {
             ctx.emit(Function(function.kotlinFqName.asString(), args))
+        }
+
+        val eventHandler = function.annotations.findByClass("diamondfire.events.EventHandler")
+        if(eventHandler != null) {
+            if(function.parameters.size != 1) {
+                PluginRegistrar.configuration.reportException(
+                    "Event handlers must have 1 parameter",
+                    function.getCompilerMessageLocation(this.currentFile)
+                )
+                return
+            }
+            val firstParamClass = function.parameters[0].type.classFqName!!.asString()
+            if(eventFunctions[firstParamClass] == null) {
+                eventFunctions[firstParamClass] = mutableListOf()
+            }
+            eventFunctions[firstParamClass]!!.add(function.kotlinFqName.asString())
         }
 
         try {

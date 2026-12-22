@@ -25,6 +25,8 @@ import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrDoWhileLoop
+import org.jetbrains.kotlin.ir.expressions.IrErrorCallExpression
+import org.jetbrains.kotlin.ir.expressions.IrErrorExpression
 import org.jetbrains.kotlin.ir.expressions.IrExpressionBody
 import org.jetbrains.kotlin.ir.expressions.IrGetField
 import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue
@@ -49,6 +51,14 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         data: CodegenCtx
     ): VarItem {
         TODO("Unsupported element\n${element.dump()}\n")
+    }
+
+    override fun visitErrorExpression(expression: IrErrorExpression, data: CodegenCtx): VarItem {
+        return NumberItem("0")
+    }
+
+    override fun visitErrorCallExpression(expression: IrErrorCallExpression, data: CodegenCtx): VarItem {
+        return NumberItem("0")
     }
 
     override fun visitConst(expression: IrConst, data: CodegenCtx): VarItem = when(expression.value) {

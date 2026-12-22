@@ -10,6 +10,7 @@ import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.visitors.acceptVoid
 import org.jetbrains.kotlin.utils.addToStdlib.ifNotEmpty
 import java.io.File
+import kotlin.collections.set
 
 class CodeTemplateGeneratorExtension : IrGenerationExtension {
 
@@ -20,5 +21,12 @@ class CodeTemplateGeneratorExtension : IrGenerationExtension {
         val dispatcher = TGDispatcher()
         moduleFragment.acceptVoid(dispatcher)
         ExtensionCodeStorage.templates.addAll(dispatcher.templates)
+
+        for((key, value) in dispatcher.eventFunctions) {
+            if(ExtensionCodeStorage.eventFunctions[key] == null) {
+                ExtensionCodeStorage.eventFunctions[key] = mutableListOf()
+            }
+            ExtensionCodeStorage.eventFunctions[key]!!.addAll(value)
+        }
     }
 }

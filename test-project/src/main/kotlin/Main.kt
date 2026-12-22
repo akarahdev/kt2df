@@ -1,8 +1,14 @@
-import diamondfire.values.Player
+import diamondfire.events.EventHandler
+import diamondfire.events.player.PlayerCommandEvent
+import diamondfire.events.player.PlayerJoinEvent
 import diamondfire.values.loc
 
-fun main() {
-    val p = Player("Endistic")
-    p.teleport(loc(p.health(), 90.0, 10.0, 0.0, 0.0))
+@EventHandler
+fun onJoin(event: PlayerJoinEvent) {
+    event.player.teleport(loc(20.0, 50.0, 20.0))
 }
 
+@EventHandler
+fun onCommand(event: PlayerCommandEvent) {
+
+}
