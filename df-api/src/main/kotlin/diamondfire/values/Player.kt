@@ -1,13 +1,13 @@
 package diamondfire.values
 
-import diamondfire.codeblocks.playeraction.playerTeleport
-import diamondfire.codeblocks.selectobject.selectNone
-import diamondfire.codeblocks.selectobject.selectPlayerByName
+import diamondfire.intrinsics.codeblocks.playeraction.playerTeleport
+import diamondfire.intrinsics.codeblocks.selectobject.selectPlayerName
+import diamondfire.intrinsics.codeblocks.selectobject.selectReset
 
 class Player(val name: String) {
     fun teleport(loc: Location) {
-        selectPlayerByName(name)
+        selectPlayerName(name)
         playerTeleport(loc)
-        selectNone()
+        selectReset()
     }
 }

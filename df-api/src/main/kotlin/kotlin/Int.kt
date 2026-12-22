@@ -1,6 +1,6 @@
 package kotlin
 
-import diamondfire.ExportAs
+import diamondfire.intrinsics.annotations.ExportAs
 
 @ExportAs("kotlin.Int.rangeTo")
 fun Int.rangeTo(to: Int): IntRange {

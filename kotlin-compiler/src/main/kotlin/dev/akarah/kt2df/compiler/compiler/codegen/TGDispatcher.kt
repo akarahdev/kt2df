@@ -4,12 +4,8 @@ import dev.akarah.kt2df.compiler.PluginRegistrar
 import dev.akarah.kt2df.compiler.codetemplate.CodeData
 import dev.akarah.kt2df.compiler.codetemplate.CodeTemplate
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
-import dev.akarah.kt2df.compiler.codetemplate.block.SetVariable
-import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
-import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
-import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
 import org.jetbrains.kotlin.backend.jvm.codegen.AnnotationCodegen.Companion.annotationClass
 import org.jetbrains.kotlin.cli.reportException
 import org.jetbrains.kotlin.ir.IrElement
@@ -20,12 +16,9 @@ import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrTypeAlias
+import org.jetbrains.kotlin.ir.expressions.IrAnnotation
 import org.jetbrains.kotlin.ir.expressions.IrConst
-import org.jetbrains.kotlin.ir.expressions.IrExpression
-import org.jetbrains.kotlin.ir.util.isOverridable
 import org.jetbrains.kotlin.ir.util.kotlinFqName
-import org.jetbrains.kotlin.ir.util.render
-import org.jetbrains.kotlin.ir.visitors.IrVisitor
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 import org.jetbrains.kotlin.name.Name
@@ -58,6 +51,11 @@ class TGDispatcher(
     }
 
     private fun processClass(declaration: IrClass) {
+        val noExport = declaration.annotations.findByClass("diamondfire.intrinsics.annotations.NoExport")
+        if(noExport != null) {
+            return
+        }
+
         for(declaration in declaration.declarations) {
             processDeclaration(declaration)
         }
@@ -112,10 +110,15 @@ class TGDispatcher(
             ))
         }
 
-        val annot = function.annotations.find { it.annotationClass.name.asString().contains("ExportAs") }
-        if(annot != null) {
+        val noExport = function.annotations.findByClass("diamondfire.intrinsics.annotations.NoExport")
+        if(noExport != null) {
+            return
+        }
+
+        val exportAs = function.annotations.findByClass("diamondfire.intrinsics.annotations.ExportAs")
+        if(exportAs != null) {
             ctx.emit(Function(
-                (annot.argumentMapping[Name.identifier("name")] as IrConst).value.toString(),
+                (exportAs.argumentMapping[Name.identifier("name")] as IrConst).value.toString(),
                 args
             ))
         } else {
@@ -134,5 +137,11 @@ class TGDispatcher(
             1,
             CodeData(ctx.blocks)
         ))
+    }
+}
+
+private fun List<IrAnnotation>.findByClass(clazz: String): IrAnnotation? {
+    return this.find {
+        it.annotationClass.kotlinFqName.asString() == clazz
     }
 }

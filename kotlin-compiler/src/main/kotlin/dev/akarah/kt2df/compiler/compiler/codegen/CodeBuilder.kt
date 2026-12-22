@@ -111,6 +111,14 @@ interface CodeBuilder {
         return BlockTag(tag, option)
     }
 
+    fun blockTag(tag: String, default: String, value: VarItem): BlockTag {
+        return when(value) {
+            is VariableItem -> BlockTag(tag, default, value)
+            is StringItem -> BlockTag(tag, value.data)
+            else -> throw UnsupportedOperationException()
+        }
+    }
+
     fun lineVar(name: String): VariableItem {
         return VariableItem(name, VariableItem.Scope.LINE)
     }
