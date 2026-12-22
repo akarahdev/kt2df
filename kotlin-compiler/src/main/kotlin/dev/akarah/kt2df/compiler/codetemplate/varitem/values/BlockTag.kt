@@ -4,7 +4,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-data class BlockTag(val tag: String, val option: String) : VarItem {
+data class BlockTag(val tag: String, val option: String, val variable: VariableItem?) : VarItem {
     override fun id(): String = "bl_tag"
 
     override fun data(codeblockId: String, action: String): JsonElement {
@@ -13,6 +13,9 @@ data class BlockTag(val tag: String, val option: String) : VarItem {
             put("tag", tag)
             put("action", action)
             put("block", codeblockId)
+            if(variable != null) {
+                put("variable", variable.json(codeblockId, action))
+            }
         }
     }
 }
