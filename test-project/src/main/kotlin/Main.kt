@@ -2,7 +2,7 @@ import diamondfire.events.EventHandler
 import diamondfire.events.player.PlayerCommandEvent
 import diamondfire.events.player.PlayerJoinEvent
 import diamondfire.values.Text
-import diamondfire.values.dfList
+import diamondfire.values.createList
 import diamondfire.values.loc
 
 @EventHandler
@@ -12,7 +12,7 @@ fun onJoin(event: PlayerJoinEvent) {
 
 @EventHandler
 fun onCommand(event: PlayerCommandEvent) {
-    val list = dfList<String>()
+    val list = createList<String>()
     list.append("hi")
     list.append("abc")
     list.append("meow")

@@ -1,14 +1,12 @@
 package diamondfire.values
 
-import diamondfire.intrinsics.annotations.NoExport
 import diamondfire.intrinsics.annotations.PassParamsByRef
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_AppendValue_svp1
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_CreateList_sv
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_GetListValue_svslsn
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_ListLength_svsl
 
-@NoExport
-fun <T> dfList(): DfList<T> {
+fun <T> createList(): DfList<T> {
     val list: DfList<T> = gval("Current Health", "Default")
     SET_VARIABLE_CreateList_sv(list)
     return list

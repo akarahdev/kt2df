@@ -82,10 +82,9 @@ class Slot(abc.ABC):
                             default_option = tag["defaultOption"]
                         else:
                             default_option = tag["options"][0]["name"]
-
                 return Tag(value["id"], value["tag"], default_option, chest_slot)
             case "single":
-                return Singleton(value["id"], value["argument"]["type"])
+                return Singleton(value["id"], value["argument"]["type"], value["optional"])
             case "plural":
                 return Plural(value["id"], value["argument"]["type"], value["minimumLength"])
             case "or":
@@ -110,10 +109,12 @@ class Slot(abc.ABC):
 class Singleton(Slot):
     id: int
     argtype: str
+    optional: bool
 
-    def __init__(self, id: int, argtype: str):
+    def __init__(self, id: int, argtype: str, optional: bool = False):
         self.id = id
         self.argtype = argtype
+        self.optional = optional
 
     def permutation_options(self) -> Permute[FuncParam]:
         return [
@@ -123,6 +124,7 @@ class Singleton(Slot):
                     f"single{self.id}_{self.argtype}",
                     self.argtype,
                     f"s{self.argtype[0].lower()}",
+                    self.optional,
                     self
                 )
             ]
@@ -149,6 +151,7 @@ class Plural(Slot):
                     f"plural_{self.id}_{arg}",
                     self.argtype,
                     f"p{permutation_idx}",
+                    False,
                     self
                 ))
             options.append(current_choice)
@@ -180,6 +183,7 @@ class Tag(Slot):
                     f"tag{self.id}",
                     "TEXT",
                     f"t",
+                    False,
                     self
                 )
             ]
@@ -309,15 +313,18 @@ class FuncParam:
     symbol: str
     # corresponding code slot
     slot: Slot
+    # whether this param should be marked optional with = null
+    mark_optional: bool
     # handled by func sig
     return_in: bool
 
-    def __init__(self, id: int, name: str, ty: str, symbol: str, slot: Slot):
+    def __init__(self, id: int, name: str, ty: str, symbol: str, mark_optional: bool, slot: Slot):
         self.id = id
         self.name = name
         self.type = ty
         self.symbol = symbol
         self.slot = slot
+        self.mark_optional = mark_optional
         self.return_in = False
 
 
@@ -361,8 +368,11 @@ def main():
         import diamondfire.values.*
         """)
 
-        for sig in signatures:
-            f.write(sig.to_external_signature())
+        external_sigs = map(FuncSignature.to_external_signature, signatures)
+        external_sigs = list(dict.fromkeys(external_sigs))
+
+        for sig in external_sigs:
+            f.write(sig)
             f.write("\n")
 
     with open("kotlin-compiler/src/main/kotlin/dev/akarah/kt2df/compiler/compiler/codegen/intrinsics/generated/GeneratedIntrinsicRegistration.kt", "w+") as f:
@@ -405,7 +415,13 @@ def sanitize_name(name: str) -> str:
 def collect_kotlin_sig(set: ParamSet) -> str:
     out = []
     for param in set:
-        out.append(f"{param.name}: {type_map[param.type]}")
+        if param.mark_optional:
+            if param.type.endswith("?"):
+                out.append(f"{param.name}: {type_map[param.type]} = null")
+            else:
+                out.append(f"{param.name}: {type_map[param.type]}? = null")
+        else:
+            out.append(f"{param.name}: {type_map[param.type]}")
     return ", ".join(out)
 
 def get_signatures(action: dict, sets: list[Permute[FuncParam]]) -> list[FuncSignature]:
