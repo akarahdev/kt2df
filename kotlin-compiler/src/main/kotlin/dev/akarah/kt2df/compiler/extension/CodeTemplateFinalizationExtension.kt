@@ -28,8 +28,11 @@ class CodeTemplateFinalizationExtension(
 
         val coreTemplates: List<CodeTemplate> = if(enableOptimizations) {
             var templates = ExtensionCodeStorage.templates.toList()
-            for(opt in TemplateOptimization.pipeline()) {
-                templates = templates.flatMap { opt.optimize(it, templates) }
+            val entryPoints = ExtensionCodeStorage.eventFunctions
+                .filterKeys { it in ExtensionCodeStorage.eventTypeMap }
+                .values.flatten().toSet()
+            for(opt in TemplateOptimization.pipeline(entryPoints)) {
+                templates = opt.optimizeAll(templates)
             }
             templates.map { CodeTemplate("kt2df", "", 1, it) }
         } else {

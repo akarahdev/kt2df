@@ -4,6 +4,8 @@ import dev.akarah.kt2df.compiler.codetemplate.CodeData
 import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
 import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
+import dev.akarah.kt2df.compiler.codetemplate.block.GameEvent
+import dev.akarah.kt2df.compiler.codetemplate.block.Process
 import dev.akarah.kt2df.compiler.codetemplate.block.SelectObject
 import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
@@ -18,6 +20,7 @@ import dev.akarah.kt2df.compiler.compiler.codegen.elseBlock
 import dev.akarah.kt2df.compiler.compiler.codegen.ifVar
 import dev.akarah.kt2df.compiler.compiler.codegen.repeat
 import dev.akarah.kt2df.compiler.compiler.optimizations.CopyElision
+import dev.akarah.kt2df.compiler.compiler.optimizations.DeadFunctionElimination
 import dev.akarah.kt2df.compiler.compiler.optimizations.FunctionInlining
 import dev.akarah.kt2df.compiler.compiler.optimizations.TemplateOptimization
 import dev.akarah.kt2df.compiler.compiler.optimizations.TemplateSplitting
@@ -45,7 +48,7 @@ class OptimizationsTest {
     private fun CodegenCtx.log(vararg values: VarItem) = playerAction("SendMessage", args { plural(*values) })
 
     private fun optimize(templates: List<CodeData>, vararg passes: TemplateOptimization): List<CodeData> =
-        passes.fold(templates) { current, pass -> current.flatMap { pass.optimize(it, current) } }
+        passes.fold(templates) { current, pass -> pass.optimizeAll(current) }
 
     private fun CodeData.name() = (blocks.first() as Function).data
 
@@ -245,6 +248,71 @@ class OptimizationsTest {
         assertEquals(listOf("-1", "1"), Interpreter(after, false).run("main"))
     }
 
+    // ---- dead function elimination ----
+
+    private fun caller(name: String, vararg callees: String) = template(name) {
+        callees.forEach { callFunction(it, Args.create()) }
+    }
+
+    private fun liveNames(templates: List<CodeData>, vararg entryPoints: String): List<String> =
+        optimize(templates, DeadFunctionElimination(entryPoints.toSet())).map { it.name() }
+
+    @Test
+    fun `only functions reachable from an entry point are kept`() {
+        val templates = listOf(
+            caller("unused", "b"), caller("b"), caller("a", "b", "a"), caller("main", "a", "not.in.this.module"),
+            caller("cycle1", "cycle2"), caller("cycle2", "cycle1")
+        )
+        assertEquals(listOf("b", "a", "main"), liveNames(templates, "main"))
+    }
+
+    @Test
+    fun `functions that were inlined everywhere are removed`() {
+        val before = listOf(doubleTwice, double)
+        val after = optimize(before, FunctionInlining(1), CopyElision, DeadFunctionElimination(setOf("main")))
+        assertEquals(listOf("main"), after.map { it.name() })
+        assertSameBehavior(before, after)
+    }
+
+    @Test
+    fun `virtual calls keep every implementation`() {
+        val templates = listOf(
+            caller("main", "%entry(%var(t-1),__class).speak"),
+            caller("Cat.speak", "Cat.meow"), caller("pets.Dog.speak"), caller("Cat.meow"),
+            caller("Cat.speaker"), caller("Cat.unspeak"), caller("Cat.speak.<init>")
+        )
+        assertEquals(listOf("main", "Cat.speak", "pets.Dog.speak", "Cat.meow"), liveNames(templates, "main"))
+    }
+
+    @Test
+    fun `all overloads are kept`() {
+        val templates = listOf(caller("main", "f"), caller("f"), template("f", param("x")) {})
+        assertEquals(listOf("main", "f", "f"), liveNames(templates, "main"))
+    }
+
+    @Test
+    fun `processes are kept if they are started`() {
+        fun process(name: String) = CodeData(listOf(Process(name, listOf())))
+        val main = template("main") { startProcess("used", Args.create()) }
+        val used = process("used")
+        val after = optimize(
+            listOf(main, used, process("unused"), caller("used")), DeadFunctionElimination(setOf("main"))
+        )
+        assertEquals(listOf(main, used), after)
+    }
+
+    @Test
+    fun `events are entry points`() {
+        val event = CodeData(listOf(GameEvent("PlotStartup"), CallFunction("a", Args.create())))
+        val used = caller("a")
+        assertEquals(listOf(event, used), optimize(listOf(event, used, caller("b")), DeadFunctionElimination(setOf())))
+    }
+
+    @Test
+    fun `libraries without an entry point are kept whole`() {
+        assertEquals(listOf("a", "b"), liveNames(listOf(caller("a", "b"), caller("b"))))
+    }
+
     // ---- template splitting ----
 
     private fun assertFits(templates: List<CodeData>, maxLength: Int, message: String = "") {
@@ -419,6 +487,7 @@ class OptimizationsTest {
             val random = Random(seed)
             val before = ProgramGenerator(random).generate(random.nextInt(5, 80))
             val inlining = FunctionInlining(random.nextInt(0, 60))
+            val deadFunctions = DeadFunctionElimination(setOf("main"))
             val maxLength = random.nextInt(60, 200)
             val splitting = TemplateSplitting(maxLength)
 
@@ -427,7 +496,8 @@ class OptimizationsTest {
             val split = optimize(before, splitting)
             assertFits(split, maxLength, "seed $seed")
             assertSameBehavior(before, split, "splitting, seed $seed")
-            val all = optimize(before, CopyElision, inlining, CopyElision, splitting)
+            assertSameBehavior(before, optimize(before, deadFunctions), "dead functions, seed $seed")
+            val all = optimize(before, CopyElision, inlining, CopyElision, deadFunctions, splitting)
             assertFits(all, maxLength, "seed $seed")
             assertSameBehavior(before, all, "all, seed $seed")
         }
