@@ -4,9 +4,14 @@ import dev.akarah.kt2df.compiler.codetemplate.CodeData
 import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
 import dev.akarah.kt2df.compiler.codetemplate.block.Control
 import dev.akarah.kt2df.compiler.codetemplate.block.Else
+import dev.akarah.kt2df.compiler.codetemplate.block.EntityAction
+import dev.akarah.kt2df.compiler.codetemplate.block.IfEntity
+import dev.akarah.kt2df.compiler.codetemplate.block.IfPlayer
+import dev.akarah.kt2df.compiler.codetemplate.block.PlayerAction
 import dev.akarah.kt2df.compiler.codetemplate.block.Repeat
 import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.GameValueItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.Access
@@ -17,19 +22,22 @@ import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.isSafeName
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.map
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.mapText
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.mapTextReferences
-import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.renameLineVars
+import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.replaceLineVars
 
 /**
  * Removes line variables that only exist to move a value somewhere else, so that
  *
  *     t-1 = local-<this>
- *     t-2 = GetDictValue(%var(t-1), "name")
+ *     t-2 = GetDictValue(t-1, "name")
  *     return = t-2
  *     Return
  *
  * becomes
  *
- *     return = GetDictValue(%var(local-<this>), "name")
+ *     return = GetDictValue(local-<this>, "name")
+ *
+ * Objects are dictionaries that are passed by value, so a copy can only be removed if neither the copy
+ * nor the original is changed while the other one is still in use.
  *
  * This also removes the code that has no effect once the copies are gone.
  */
@@ -43,8 +51,15 @@ object CopyElision : TemplateOptimization {
         ::removeEmptyBranches
     )
 
-    override fun optimize(data: CodeData, templates: List<CodeData>): List<CodeData> {
+    override fun optimize(data: CodeData, templates: List<CodeData>): List<CodeData> =
+        optimize(data, Effects(templates))
+
+    override fun optimizeAll(templates: List<CodeData>): List<CodeData> {
         val effects = Effects(templates)
+        return templates.flatMap { optimize(it, effects) }
+    }
+
+    private fun optimize(data: CodeData, effects: Effects): List<CodeData> {
         var blocks = data.blocks
         do {
             var changed = false
@@ -80,7 +95,7 @@ object CopyElision : TemplateOptimization {
             // Prefer keeping the variable that has a proper name.
             val pairs = listOf(value.data to target, target to value.data).sortedBy { !it.first.startsWith("t-") }
             val [removed, kept] = pairs.find { canMerge(analysis, it.first, it.second) } ?: continue
-            return analysis.blocks.map { it.renameLineVars(mapOf(removed to kept)) }
+            return analysis.blocks.map { it.replaceLineVars(mapOf(removed to VariableItem(kept, VariableItem.Scope.LINE))) }
                 .keepIf { _, renamed -> !isSelfCopy(analysis.effects, renamed) }
         }
         return null
@@ -93,6 +108,10 @@ object CopyElision : TemplateOptimization {
         if(kept in parameters && (kept !in analysis.references || removed in analysis.liveBefore[0])) return false
 
         return analysis.blocks.indices.all { idx ->
+            // The function would see a single variable instead of two, or a parameter that others can change.
+            val passed = analysis.effects.passedByReference(analysis.blocks[idx])
+            if(removed in passed && (kept in passed || kept in analysis.aliases)) return@all false
+
             val writes = analysis.writes[idx]
             if(removed !in writes && kept !in writes) return@all true
             if(removed in writes && kept in writes) return@all false
@@ -129,24 +148,40 @@ object CopyElision : TemplateOptimization {
                 }
             }
 
-            fun forward(item: VarItem): VarItem {
-                val source = if(item.isLineVar()) copies[item.data] else null
+            fun forward(item: VarItem, accepts: (VarItem) -> Boolean): VarItem {
+                val source = if(item.isLineVar()) copies[item.data]?.takeIf(accepts) else null
                 if(source != null) changed = true
                 return source ?: item.mapText(forwardText)
             }
+
+            val passed = analysis.effects.passedByReference(element).toMutableSet()
 
             element.map(forwardText) {
                 val item = it.item
                 val variable = (item as? BlockTag)?.variable
                 when {
-                    variable != null -> (forward(variable) as? VariableItem)?.let { v -> item.copy(variable = v) } ?: item
-                    analysis.effects.access(element, it) == Access.READ -> forward(item)
-                    else -> item.mapText(forwardText)
+                    variable != null -> item.copy(variable = forward(variable) { v -> v is VariableItem } as VariableItem)
+                    else -> when(analysis.effects.access(element, it)) {
+                        Access.READ -> forward(item) { v -> v !is GameValueItem || !dependsOnTarget(element, v) }
+                        // The function must not be given the same variable twice, or one that others can change.
+                        Access.READ_VARIABLE -> forward(item) { v ->
+                            v.isLineVar() && v.data !in analysis.aliases && passed.add(v.data)
+                        }
+                        else -> item.mapText(forwardText)
+                    }
                 }
             }
         }
         return out.takeIf { changed }
     }
+
+    /**
+     * Whether the block could use a different value for each of its targets. Blocks that act on
+     * a selection evaluate game values once per target, while a variable has a single value for all of them.
+     */
+    private fun dependsOnTarget(element: TemplateElement, value: GameValueItem): Boolean =
+        value.target in setOf("Default", "Selection") &&
+                (element is PlayerAction || element is EntityAction || element is IfPlayer || element is IfEntity)
 
     private fun removeDeadStores(analysis: TemplateAnalysis): List<TemplateElement>? =
         analysis.blocks.keepIf { idx, element ->

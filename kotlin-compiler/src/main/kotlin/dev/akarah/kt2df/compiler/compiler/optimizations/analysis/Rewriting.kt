@@ -49,8 +49,7 @@ private val VARIABLE_CODES = listOf("%var(", "%index(", "%entry(")
  * Rewrites the variable names that text codes such as `%var(name)` refer to.
  *
  * A name that is itself built from a text code (`%var(%var(x))`) can't be resolved here, so only
- * the names nested in it are rewritten. The compiler only builds names this way for objects, which
- * are always game variables.
+ * the names nested in it are rewritten. The compiler never refers to line variables this way.
  */
 internal fun mapTextReferences(text: String, transform: (String) -> String): String {
     if('%' !in text) return text
@@ -152,13 +151,13 @@ internal fun TemplateElement.arguments(): List<Argument> {
     return out
 }
 
-/** Renames line variables everywhere they appear, including inside of text codes. */
-internal fun TemplateElement.renameLineVars(names: Map<String, String>): TemplateElement {
-    val renameText = { text: String -> mapTextReferences(text) { names[it] ?: it } }
+/** Replaces line variables with other variables everywhere they appear, including inside of text codes. */
+internal fun TemplateElement.replaceLineVars(variables: Map<String, VariableItem>): TemplateElement {
+    val renameText = { text: String -> mapTextReferences(text) { variables[it]?.data ?: it } }
 
     fun rename(item: VarItem): VarItem = when(item) {
-        is VariableItem if item.scope == VariableItem.Scope.LINE && item.data in names ->
-            item.copy(data = names.getValue(item.data))
+        is VariableItem if item.scope == VariableItem.Scope.LINE && item.data in variables ->
+            variables.getValue(item.data)
         is BlockTag -> item.copy(variable = item.variable?.let { rename(it) as VariableItem })
         else -> item.mapText(renameText)
     }

@@ -16,6 +16,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.ArgsSlot
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.GameValueItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.LocationItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
@@ -46,7 +47,8 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
 
     fun run(function: String): List<String> {
         call(function, listOf(), mutableMapOf())
-        return output + shared.map { "${it.key} = ${it.value.value}" }
+        // Passing a variable by reference creates it, which can't be told apart from an unset one by its value.
+        return output + shared.filter { it.value.value != 0.0 }.map { "${it.key} = ${it.value.value}" }
     }
 
     private fun call(name: String, args: List<VarItem>, caller: MutableMap<String, Cell>) {
@@ -203,6 +205,8 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
             val name = text(item.data, line)
             (if(item.scope == VariableItem.Scope.LINE) line[name] else shared[name])?.value ?: 0.0
         }
+        // Anything that could change the value also changes this.
+        is GameValueItem -> "${item.type}(${item.target}, $selection, ${output.size})"
         else -> error("Unsupported item $item")
     }
 

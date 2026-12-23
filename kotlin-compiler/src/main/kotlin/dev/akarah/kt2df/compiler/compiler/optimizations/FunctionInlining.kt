@@ -16,9 +16,10 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.Effects
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.TemplateAnalysis
+import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.arguments
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.isLineVar
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.isSafeName
-import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.renameLineVars
+import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.replaceLineVars
 
 /**
  * Replaces calls to small functions with a copy of the function's code. The function itself is
@@ -26,7 +27,8 @@ import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.renameLineVars
  *
  * Functions share their selection with their caller, so selections need no special handling.
  *
- * Arguments are copied into new variables, so this should be followed by [CopyElision].
+ * Objects are passed to their methods by reference, so the method's code uses the caller's variable
+ * directly. Other arguments are copied into new variables, so this should be followed by [CopyElision].
  *
  * @param maxInlineBlocks The most template elements (blocks and brackets, not counting the function's
  * header) that a single call can be replaced with. This includes any calls inlined into the
@@ -38,11 +40,14 @@ class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
     }
 
     override fun optimize(data: CodeData, templates: List<CodeData>): List<CodeData> =
-        listOf(CodeData(Inliner(templates).inlineCalls(data.blocks)))
+        listOf(CodeData(Inliner(templates, Effects(templates)).inlineCalls(data.blocks)))
 
-    private inner class Inliner(templates: List<CodeData>) {
-        private val effects = Effects(templates)
+    override fun optimizeAll(templates: List<CodeData>): List<CodeData> {
+        val effects = Effects(templates)
+        return templates.map { CodeData(Inliner(templates, effects).inlineCalls(it.blocks)) }
+    }
 
+    private inner class Inliner(templates: List<CodeData>, private val effects: Effects) {
         /** Overloads share a name, so it's not possible to tell which one of them is being called. */
         private val functions: Map<String, CodeData> = templates
             .filter { it.blocks.firstOrNull() is Function }
@@ -89,22 +94,24 @@ class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
             if(arguments.size != parameters.size || parameters.any { it.plural || it.optional }) return null
 
             val copies = mutableListOf<TemplateElement>()
-            val renames = mutableMapOf<String, String>()
+            val renames = mutableMapOf<String, VariableItem>()
             for([parameter, argument] in parameters.zip(arguments)) {
-                if(parameter.name in body.analysis.references) {
-                    if(!argument.isLineVar() || !argument.data.isSafeName()) return null
-                    if(argument.data in renames.values) return null
-                    renames[parameter.name] = argument.data
+                if(parameter.name in body.analysis.references && argument is VariableItem) {
+                    if(!argument.data.isSafeName() || argument in renames.values) return null
+                    if(!argument.isLineVar() && (argument.data in caller.lineVars || body.mayUseShared(argument.data))) {
+                        return null
+                    }
+                    renames[parameter.name] = argument
                 } else {
                     val variable = names.next()
-                    renames[parameter.name] = variable.data
+                    renames[parameter.name] = variable
                     copies.add(set(variable, argument))
                 }
             }
             for(name in body.analysis.lineVars) {
-                if(name !in renames) renames[name] = names.next().data
+                if(name !in renames) renames[name] = names.next()
             }
-            return copies + body.blocks.map { it.renameLineVars(renames) }
+            return copies + body.blocks.map { it.replaceLineVars(renames) }
         }
 
         private fun bodyOf(name: String): InlineBody? {
@@ -129,6 +136,13 @@ class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
     private class InlineBody(val analysis: TemplateAnalysis, val blocks: List<TemplateElement>) {
         /** Names used in text codes that aren't variables here, but could be in the function this is placed in. */
         val unknownNames: Set<String> = analysis.reads.flatMapTo(mutableSetOf()) { it } - analysis.lineVars
+
+        /** Whether this could use a game variable in any way other than through a parameter. */
+        fun mayUseShared(name: String): Boolean = name in unknownNames || blocks.any { element ->
+            element is CallFunction || element.arguments().any {
+                it.item is VariableItem && !it.item.isLineVar() && (it.item.data == name || '%' in it.item.data)
+            }
+        }
 
         companion object {
             fun of(function: List<TemplateElement>, effects: Effects): InlineBody? {

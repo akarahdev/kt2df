@@ -99,11 +99,12 @@ class TGFileDispatcher(
 
 
         for(parameter in function.parameters) {
-            var type = DfType.ANY
-            val passThisByRef = function.annotations.findByClass("diamondfire.intrinsics.annotations.PassThisByRef")
-            if(passThisByRef != null && parameter.name.asString() == "<this>") {
-                type = DfType.VARIABLE
+            val type = if(parameter.name.asString() == "<this>") {
+                DfType.VARIABLE
+            } else {
+                DfType.ANY
             }
+
 
             args.add(ParameterItem(
                 ctx.localVar(parameter.name.asString()).data,

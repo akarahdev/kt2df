@@ -22,40 +22,6 @@ class CodegenCtx : CodeBuilder {
         )
     }
 
-    fun allocateAtRuntime(fqName: String): VariableItem {
-        val variable = tempVar()
-
-        emit(SetVariable(
-            "+=",
-            Args.create()
-                .singleton("0", VariableItem("allocs", VariableItem.Scope.GAME))
-        ))
-
-        this.emit(SetVariable(
-            "=",
-            Args.create()
-                .singleton("0", variable)
-                .singleton("1", VariableItem("allocs", VariableItem.Scope.GAME))
-        ))
-
-        this.emit(SetVariable(
-            "CreateDict",
-            Args.create()
-                .singleton("0", VariableItem("%var(${variable.data})", VariableItem.Scope.GAME))
-        ))
-
-        this.emit(SetVariable(
-            "SetDictValue",
-            Args.create()
-                .singleton("0", VariableItem("%var(${variable.data})", VariableItem.Scope.GAME))
-                .singleton("1", StringItem("__class"))
-                .singleton("2", StringItem(
-                    fqName
-                ))
-        ))
-        return variable
-    }
-
     override fun localVar(name: String): VariableItem {
         return VariableItem(
             "local-$name",

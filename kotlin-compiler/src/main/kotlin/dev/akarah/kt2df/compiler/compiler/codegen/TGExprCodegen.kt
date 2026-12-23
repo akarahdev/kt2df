@@ -160,7 +160,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
 
         if(owner.isOverridable) {
             data.callFunction(
-                "%entry(%var(${(varItems[0] as VariableItem).data}),__class)." + owner.name.asString(),
+                "%entry(${(varItems[0] as VariableItem).data},__class)." + owner.name.asString(),
                 args
             )
         } else {
@@ -179,9 +179,14 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         val functionParameters = expression.symbol.owner.parameters
         val ourParameters = expression.arguments
         val retVar = data.tempVar()
-        val allocation = data.allocateAtRuntime(
-            expression.symbol.owner.kotlinFqName.asString().removeSuffix(".<init>")
-        )
+        val allocation = data.tempVar()
+
+        data.setVar("CreateDict", args { singleton(allocation) })
+        data.setVar("SetDictValue", args {
+            singleton(allocation);
+            singleton(StringItem("__class"))
+            singleton(StringItem(expression.symbol.owner.parent.kotlinFqName.asString()))
+        })
 
         val args =  Args.create()
             .singleton("return", retVar)
@@ -218,7 +223,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
             val result = it.backingField?.initializer?.accept(this, data)
             if(result != null) {
                 data.setVar("SetDictValue", args {
-                    singleton(data.gameVar("%var(${ data.localVar("this").data })"))
+                    singleton(data.localVar("this"))
                     singleton(data.str(it.name.asString()))
                     singleton(result)
                 })
@@ -234,15 +239,10 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
 
     override fun visitGetField(expression: IrGetField, data: CodegenCtx): VarItem {
         val receiverValue = expression.receiver!!.accept(this, data)
-        val tmp = data.tempVar()
-        data.setVar("=", args {
-            singleton(tmp)
-            singleton(receiverValue)
-        })
         val out = data.tempVar()
         data.setVar("GetDictValue", args {
             singleton(out)
-            singleton(data.gameVar("%var(${tmp.data})"))
+            singleton(receiverValue)
             singleton(data.str(expression.symbol.owner.name.asString()))
         })
         return out;
@@ -250,14 +250,9 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
 
     override fun visitSetField(expression: IrSetField, data: CodegenCtx): VarItem {
         val receiverValue = expression.receiver!!.accept(this, data)
-        val tmp = data.tempVar()
-        data.setVar("=", args {
-            singleton(tmp)
-            singleton(receiverValue)
-        })
         val out = data.tempVar()
         data.setVar("SetDictValue", args {
-            singleton(data.gameVar("%var(${tmp.data})"))
+            singleton(receiverValue)
             singleton(data.str(expression.symbol.owner.name.asString()))
             singleton(expression.value.accept(this@TGExprCodegen, data))
         })
@@ -325,18 +320,17 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         val fqName = expression.symbol.owner.kotlinFqName.asString()
         val objectVar = VariableItem("object.$fqName", VariableItem.Scope.GAME)
         data.ifVar("VarExists", args { singleton(objectVar) }, "NOT") {
-            val tmp = data.allocateAtRuntime(fqName)
+            data.setVar("CreateDict", args { singleton(objectVar) })
+
             val retVar = data.tempVar()
 
             data.callFunction(
                 "${expression.symbol.owner.kotlinFqName.asString()}.<init>",
                 args {
                     singleton("return", retVar);
-                    singleton(data.localVar("this").data, tmp)
+                    singleton(data.localVar("this").data, objectVar)
                 }
             )
-
-            data.setVar("=", args { singleton(objectVar); singleton(tmp); })
         }
 
         return objectVar

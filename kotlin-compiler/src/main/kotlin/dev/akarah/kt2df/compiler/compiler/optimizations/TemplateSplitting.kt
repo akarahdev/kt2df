@@ -122,9 +122,11 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
             val reads = range.flatMapTo(linkedSetOf()) { analysis.reads[it] }
             val liveBefore = analysis.liveBefore[start]
             val outputs = writes intersect (liveAfter + liveBefore)
-            val inputs = (reads intersect liveBefore intersect analysis.lineVars) - outputs
+            val inputs = (reads intersect liveBefore intersect analysis.lineVars) - outputs - analysis.aliases
+            // These have to stay connected to the variable they are an alias of.
+            val aliases = (reads intersect analysis.aliases) - outputs
 
-            return outputs.map { ParameterItem(it, DfType.VARIABLE) } + inputs.map { ParameterItem(it, DfType.ANY) }
+            return (outputs + aliases).map { ParameterItem(it, DfType.VARIABLE) } + inputs.map { ParameterItem(it, DfType.ANY) }
         }
 
         private fun callWith(name: String, parameters: List<ParameterItem>) = CallFunction(name, args {

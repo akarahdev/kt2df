@@ -76,7 +76,7 @@ class OptimizationsTest {
             set(self, localVar("<this>"))
             setVar("GetDictValue", args {
                 singleton(out)
-                singleton(gameVar("%var(${self.data})"))
+                singleton(self)
                 singleton(str("name"))
             })
             set(returnVar(), out)
@@ -85,7 +85,7 @@ class OptimizationsTest {
         val expected = template("Player.<get-name>", ret, param("<this>")) {
             setVar("GetDictValue", args {
                 singleton(returnVar())
-                singleton(gameVar("%var(local-<this>)"))
+                singleton(localVar("<this>"))
                 singleton(str("name"))
             })
         }
@@ -222,7 +222,137 @@ class OptimizationsTest {
         assertTrue(after[0].blocks.size < before[0].blocks.size)
     }
 
+    private fun CodegenCtx.setField(target: VarItem, name: String, value: VarItem) =
+        setVar("SetDictValue", args { singleton(target); singleton(str(name)); singleton(value) })
+
+    private fun CodegenCtx.getField(out: VarItem, target: VarItem, name: String) =
+        setVar("GetDictValue", args { singleton(out); singleton(target); singleton(str(name)) })
+
+    private fun CodegenCtx.callMethod(name: String, self: VarItem, out: VarItem = tempVar()) =
+        callFunction(name, args { singleton("return", out); singleton("<this>", self) })
+
+    private val self = ParameterItem("local-<this>", DfType.VARIABLE)
+
+    @Test
+    fun `game values are forwarded until something could change them`() {
+        val main = template("main") {
+            val uuid = tempVar()
+            set(uuid, gameValue("UUID"))
+            setField(localVar("x"), "name", uuid)
+            log(localVar("x"))
+        }
+        val expected = template("main") {
+            setField(localVar("x"), "name", gameValue("UUID"))
+            log(localVar("x"))
+        }
+        val result = optimize(listOf(main), CopyElision)
+        assertEquals(expected.blocks.json(), result.single().blocks.json())
+        assertSameBehavior(listOf(main), result)
+    }
+
+    @Test
+    fun `game values are kept if they could be different later`() {
+        fun assertKept(body: CodegenCtx.() -> Unit) {
+            val main = template("main", body = body)
+            assertEquals(main.blocks.json(), optimize(listOf(main), CopyElision).single().blocks.json())
+        }
+        fun CodegenCtx.use(value: VarItem) = setVar("+=", args { singleton(gameVar("x")); singleton(value) })
+        assertKept { set(lineVar("a"), gameValue("Timestamp")); use(lineVar("a")) }
+        assertKept {
+            set(lineVar("a"), gameValue("UUID"))
+            selectObject("Reset", Args.create())
+            use(lineVar("a"))
+        }
+        assertKept { set(lineVar("a"), gameValue("UUID")); control("Wait", Args.create()); use(lineVar("a")) }
+        // This would be evaluated for each selected player.
+        assertKept { set(lineVar("a"), gameValue("UUID", "Selection")); log(lineVar("a")) }
+    }
+
+    @Test
+    fun `block tags that can not use a value are left alone`() {
+        val main = template("main") {
+            set(lineVar("a"), str("X"))
+            setVar("GetCoord", args {
+                singleton(blockTag("Coordinate", "X", lineVar("a")))
+                singleton(gameVar("x"))
+                singleton(gameVar("y"))
+            })
+        }
+        assertEquals(main.blocks.json(), optimize(listOf(main), CopyElision).single().blocks.json())
+    }
+
+    @Test
+    fun `objects that are never used are removed`() {
+        val main = template("main") {
+            val obj = tempVar()
+            setVar("CreateDict", args { singleton(obj) })
+            setField(obj, "a", num(1))
+            setField(obj, "b", num(2))
+        }
+        assertEquals(1, optimize(listOf(main), CopyElision).single().blocks.size)
+    }
+
+    @Test
+    fun `objects are only copied for methods that change them`() {
+        fun program(method: CodeData) = listOf(
+            template("main") {
+                setField(localVar("x"), "k", num(1))
+                set(localVar("y"), localVar("x"))
+                callMethod("A.outer", localVar("y"))
+                log(localVar("x"), localVar("y"))
+            },
+            // Whether this changes the object depends on the function it calls.
+            template("A.outer", ret, self) { callMethod("A.inner", localVar("<this>"), returnVar()) },
+            method
+        )
+        val reading = program(template("A.inner", ret, self) { getField(returnVar(), localVar("<this>"), "k") })
+        val writing = program(template("A.inner", ret, self) { setField(localVar("<this>"), "k", num(2)) })
+        for([before, removed] in listOf(reading to 1, writing to 0)) {
+            val after = optimize(before, CopyElision)
+            assertEquals(before[0].blocks.size - removed, after[0].blocks.size)
+            assertSameBehavior(before, after)
+        }
+    }
+
+    @Test
+    fun `methods of an object can change it while a copy is in use`() {
+        val before = listOf(
+            template("main") {
+                setField(gameVar("object.A"), "k", num(1))
+                callMethod("A.change", gameVar("object.A"))
+            },
+            template("A.change", ret, self) {
+                set(localVar("copy"), gameVar("object.A"))
+                setField(localVar("<this>"), "k", num(2))
+                log(localVar("copy"))
+            }
+        )
+        assertSameBehavior(before, optimize(before, CopyElision, FunctionInlining(12), CopyElision))
+    }
+
     // ---- function inlining ----
+
+    @Test
+    fun `methods of objects in game variables are inlined`() {
+        val before = listOf(
+            template("main") {
+                callMethod("A.increment", gameVar("object.A"))
+                getField(localVar("x"), gameVar("object.A"), "k")
+                log(localVar("x"))
+            },
+            template("A.increment", ret, self) {
+                val old = tempVar()
+                val new = tempVar()
+                getField(old, localVar("<this>"), "k")
+                setVar("+", args { singleton(new); plural(old, num(1)) })
+                setField(localVar("<this>"), "k", new)
+            }
+        )
+        val after = optimize(before, FunctionInlining(12), CopyElision)
+        assertTrue(after[0].blocks.none { it is CallFunction })
+        assertSameBehavior(before, after)
+        assertEquals("1", Interpreter(after, true).run("main").first())
+    }
 
     private val double = template("double", ret, param("x")) {
         setVar("+", args { singleton(returnVar()); plural(localVar("x"), localVar("x")) })
@@ -488,7 +618,8 @@ class OptimizationsTest {
             else -> lineVar(names.random(random))
         }
 
-        private fun CodegenCtx.value(): VarItem = when(random.nextInt(8)) {
+        private fun CodegenCtx.value(): VarItem = when(random.nextInt(9)) {
+            8 -> gameValue("Location")
             0, 1 -> num(random.nextInt(4))
             2 -> StringItem("<%var(${names.random(random)})>")
             3 -> str("s")
@@ -512,7 +643,7 @@ class OptimizationsTest {
                     val [out, self] = names.shuffled(random)
                     callFunction("f${random.nextInt(callable)}", args {
                         singleton("return", lineVar(out))
-                        singleton("local-this", lineVar(self))
+                        singleton("local-this", if(random.nextInt(4) == 0) gameVar("g") else lineVar(self))
                         singleton("a", value())
                         singleton("b", value())
                     })

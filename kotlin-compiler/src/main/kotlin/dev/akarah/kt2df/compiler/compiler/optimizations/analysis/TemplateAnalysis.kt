@@ -25,8 +25,20 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
         .filter { it.type == DfType.VARIABLE }
         .mapTo(mutableSetOf()) { it.name }
 
+    /**
+     * Parameters that could be another name for a game variable, or for a parameter of the caller. This is the
+     * case for the methods of an object, which is stored in a game variable that is passed as the receiver.
+     */
+    val aliases: Set<String> = parameters
+        .filter { it.type == DfType.VARIABLE && !it.isOutput() }
+        .mapTo(mutableSetOf()) { it.name }
+
     val reads: List<Set<String>> = blocks.map { effects.reads(it) }
-    val writes: List<Set<String>> = blocks.map { effects.writes(it) }
+    val writes: List<Set<String>> = blocks.map { element ->
+        val written = effects.writes(element)
+        // Changing something that an alias could refer to might change the alias, and the other way around.
+        if(effects.writesShared(element) || written.any { it in aliases }) written + aliases else written
+    }
 
     /** Names of all line variables in this template. */
     val lineVars: Set<String> = buildSet {
@@ -47,7 +59,8 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
 
     private fun computeLiveness(): List<Set<String>> {
         val overwrites = blocks.map { effects.overwrites(it) }
-        val live = MutableList<Set<String>>(flow.end + 1) { setOf() }
+        // The value of an alias could be used through its other name at any point.
+        val live = MutableList(flow.end + 1) { aliases }
         live[flow.end] = references
 
         var changed = true
@@ -57,6 +70,7 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
                 val after = flow.successors[idx].flatMapTo(mutableSetOf()) { live[it] }
                 after.removeAll(overwrites[idx])
                 after.addAll(reads[idx])
+                after.addAll(aliases)
                 if(after != live[idx]) {
                     live[idx] = after
                     changed = true
@@ -99,13 +113,18 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
             for([idx, element] in blocks.withIndex()) {
                 val after = before[idx]?.toMutableMap() ?: continue
                 val writesShared = effects.writesShared(element)
+                val writesAlias = writes[idx].any { it in aliases }
                 after.entries.removeIf { [name, value] ->
-                    name in writes[idx] || value is VariableItem &&
-                            if(value.isLineVar()) value.data in writes[idx] else writesShared
+                    name in writes[idx] || when(value) {
+                        is VariableItem -> if(value.isLineVar()) value.data in writes[idx] else writesShared || writesAlias
+                        // Anything that does more than setting variables could change these.
+                        is GameValueItem -> writesShared
+                        else -> false
+                    }
                 }
                 effects.copy(element)?.let { [name, value] ->
                     val isStable = value !is VariableItem || !value.isLineVar() || value.data != name
-                    if(isStable && value.isConstant()) after[name] = value
+                    if(isStable && value.isForwardable()) after[name] = value
                 }
 
                 for(next in flow.successors[idx]) {
@@ -131,9 +150,15 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
     }
 }
 
-/** Whether this item always has the same value, unlike text codes and game values, which could change when evaluated later. */
-private fun VarItem.isConstant(): Boolean {
-    if(this is GameValueItem) return false
+/** Game values that change on their own, even if nothing happens in between. */
+private val VOLATILE_GAME_VALUES = setOf("Timestamp", "Microseconds Since Startup", "CPU Usage", "Server TPS")
+
+/**
+ * Whether this item can be evaluated later, as long as nothing changes the variable or game value it refers to.
+ * This is not the case for text codes, which could be random.
+ */
+private fun VarItem.isForwardable(): Boolean {
+    if(this is GameValueItem) return type.trim() !in VOLATILE_GAME_VALUES
     var constant = true
     this.mapText { if('%' in it) constant = false; it }
     return constant

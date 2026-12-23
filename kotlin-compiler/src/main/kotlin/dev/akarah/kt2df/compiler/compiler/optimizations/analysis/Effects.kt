@@ -23,11 +23,16 @@ internal enum class Access {
     /** Only the variable's value matters, so any item with the same value could take its place. */
     READ,
 
+    /** Only the variable's value matters, but it has to be a variable: a parameter that the function never changes. */
+    READ_VARIABLE,
+
     /** The variable is always overwritten, and its previous value is not used. */
     WRITE,
 
     /** The variable itself matters: it may be read, written, or both. */
-    REFERENCE
+    REFERENCE;
+
+    val writes: Boolean get() = this == WRITE || this == REFERENCE
 }
 
 /**
@@ -63,6 +68,12 @@ private fun SetVariable.isOverwriting() = action !in IN_PLACE && action !in OPAQ
  */
 internal const val EXIT_PREFIX = "split-exit-"
 
+/** Whether this parameter is only used to give a value to the caller, who always passes a line variable to it. */
+internal fun ParameterItem.isOutput() =
+    type == DfType.VARIABLE && (name == "return" || name.startsWith(EXIT_PREFIX))
+
+private const val RECEIVER = "local-<this>"
+
 private val COMPARISONS = setOf("=", "!=", ">", ">=", "<", "<=")
 
 /** The actions outside of Set Variable and Repeat that take a variable to write to. */
@@ -72,17 +83,48 @@ private val ACTIONS_WITH_OUTPUT = setOf(
 
 /** Works out which variables blocks read and write. [templates] is used to look up the parameters of functions. */
 internal class Effects(templates: List<CodeData>) {
-    private val signatures: Map<String, List<ParameterItem>> = templates
-        .mapNotNull { it.blocks.firstOrNull() as? Function }
-        .groupBy { it.data }
-        .filterValues { it.size == 1 }
-        .mapValues { it.value.single().args }
+    private class Signature(val name: String, val blocks: List<TemplateElement>) {
+        val parameters: List<ParameterItem> = (blocks.first() as Function).args
 
-    /** Names, without the class, of all methods that take their receiver by reference (`@PassThisByRef`). */
-    private val receiverByReference: Set<String> = templates
-        .mapNotNull { it.blocks.firstOrNull() as? Function }
-        .filter { function -> function.args.any { it.name == "local-<this>" && it.type == DfType.VARIABLE } }
-        .mapTo(mutableSetOf()) { it.data.substringAfterLast('.') }
+        /** Parameters that are passed by reference, but never changed by the function or anything it calls. */
+        val readOnly: MutableSet<String> =
+            if(blocks.any { element -> element.arguments().any { it.item.isLineVar() && '%' in it.item.data } }) {
+                mutableSetOf()
+            } else {
+                parameters.filter { it.type == DfType.VARIABLE && !it.isOutput() }.mapTo(mutableSetOf()) { it.name }
+            }
+    }
+
+    private val functions: List<Signature> = templates.mapNotNull { template ->
+        (template.blocks.firstOrNull() as? Function)?.let { Signature(it.data, template.blocks) }
+    }
+
+    /** Overloads share a name, so it's not possible to tell which one of them is being called. */
+    private val signatures: Map<String, Signature> = functions
+        .groupBy { it.name }
+        .filterValues { it.size == 1 }
+        .mapValues { it.value.single() }
+
+    /** All methods with a certain name, without the class. */
+    private val methods: Map<String, List<Signature>> = functions
+        .filter { function -> function.parameters.any { it.name == RECEIVER } }
+        .groupBy { it.name.substringAfterLast('.') }
+
+    init {
+        // Assume that nothing is changed until there is a block that does. This repeats because
+        // functions can also change their parameters by passing them to another function.
+        do {
+            var changed = false
+            for(function in functions) {
+                if(function.readOnly.isEmpty()) continue
+                for(element in function.blocks) {
+                    // Conditions may need an actual variable, but don't change it.
+                    if(element is IfVariable) continue
+                    if(function.readOnly.removeAll(writes(element))) changed = true
+                }
+            }
+        } while(changed)
+    }
 
     fun access(element: TemplateElement, argument: Argument): Access {
         val index = argument.index ?: return Access.READ
@@ -104,24 +146,42 @@ internal class Effects(templates: List<CodeData>) {
     private fun callAccess(call: CallFunction, index: Int, slot: String): Access {
         val signature = signatures[call.data]
         if(signature != null) {
-            val parameter = signature.getOrNull(index) ?: return Access.REFERENCE
-            return when {
-                parameter.type != DfType.VARIABLE -> Access.READ
-                parameter.name == "return" || parameter.name.startsWith(EXIT_PREFIX) -> Access.WRITE
-                else -> Access.REFERENCE
-            }
+            return parameterAccess(signature, signature.parameters.getOrNull(index))
         }
         // Virtual calls and overloads: rely on how calls are generated, which names the slots after the
         // parameters. Only the result and the receiver are ever passed by reference. Constructors call
         // their receiver `local-this`, and always take it by reference.
         return when {
             slot == "return" -> Access.WRITE
-            slot == "<this>" ->
-                if(call.data.substringAfterLast('.') in receiverByReference) Access.REFERENCE else Access.READ
+            slot == "<this>" -> receiverAccess(call.data.substringAfterLast('.'))
             slot == "local-this" || slot.toIntOrNull() != null -> Access.REFERENCE
             else -> Access.READ
         }
     }
+
+    private fun parameterAccess(signature: Signature, parameter: ParameterItem?): Access = when {
+        parameter == null -> Access.REFERENCE
+        parameter.type != DfType.VARIABLE -> Access.READ
+        parameter.isOutput() -> Access.WRITE
+        parameter.name in signature.readOnly -> Access.READ_VARIABLE
+        else -> Access.REFERENCE
+    }
+
+    /** What a method does with its receiver, if any method with this name could be the one that is called. */
+    private fun receiverAccess(method: String): Access {
+        val possible = methods[method].orEmpty().map { signature ->
+            parameterAccess(signature, signature.parameters.find { it.name == RECEIVER })
+        }
+        return when {
+            possible.isEmpty() || Access.REFERENCE in possible -> Access.REFERENCE
+            Access.READ_VARIABLE in possible -> Access.READ_VARIABLE
+            else -> Access.READ
+        }
+    }
+
+    /** Line variables that a call passes by reference, which the function could tell apart from a copy of them. */
+    fun passedByReference(element: TemplateElement): Set<String> =
+        if(element is CallFunction) lineVars(element) { it != Access.READ } else setOf()
 
     /** The names of all variables whose value this element uses. */
     fun reads(element: TemplateElement): Set<String> {
@@ -142,7 +202,7 @@ internal class Effects(templates: List<CodeData>) {
     fun overwrites(element: TemplateElement): Set<String> = lineVars(element) { it == Access.WRITE }
 
     /** Line variables that might have a new value after this element. */
-    fun writes(element: TemplateElement): Set<String> = lineVars(element) { it != Access.READ }
+    fun writes(element: TemplateElement): Set<String> = lineVars(element) { it.writes }
 
     private fun lineVars(element: TemplateElement, filter: (Access) -> Boolean): Set<String> =
         element.arguments()
@@ -152,17 +212,18 @@ internal class Effects(templates: List<CodeData>) {
     /** Whether variables outside of the line scope might have a new value after this element. */
     fun writesShared(element: TemplateElement): Boolean = when(element) {
         is Bracket, is Else, is IfVariable -> false
+        is Repeat if element.action == "Forever" -> false
         is Control -> element.action !in setOf("Return", "StopRepeat", "Skip")
         is SetVariable -> element.action in OPAQUE ||
                 element.arguments().any {
-                    it.item is VariableItem && !it.item.isLineVar() && access(element, it) != Access.READ
+                    it.item is VariableItem && !it.item.isLineVar() && access(element, it).writes
                 }
         else -> true
     }
 
     /** The variable this block sets, if setting it is the only thing the block does. */
     fun pureTarget(element: TemplateElement): String? {
-        if(element !is SetVariable || !element.isOverwriting()) return null
+        if(element !is SetVariable || element.action in OPAQUE) return null
         val target = element.arguments().find { it.index == 0 }?.item ?: return null
         return if(target.isLineVar()) target.data else null
     }
