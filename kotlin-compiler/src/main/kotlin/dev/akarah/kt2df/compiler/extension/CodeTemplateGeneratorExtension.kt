@@ -1,16 +1,12 @@
 package dev.akarah.kt2df.compiler.extension
 
-import dev.akarah.kt2df.compiler.codetemplate.CodeTemplate
 import dev.akarah.kt2df.compiler.compiler.codegen.TGDispatcher
-import dev.akarah.kt2df.compiler.compiler.optimizations.TemplateOptimization
-import dev.akarah.kt2df.compiler.compiler.sending.TCServer
+import kotlinx.serialization.json.Json
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.visitors.acceptVoid
-import org.jetbrains.kotlin.utils.addToStdlib.ifNotEmpty
 import java.io.File
-import kotlin.collections.set
 
 class CodeTemplateGeneratorExtension : IrGenerationExtension {
 
@@ -20,13 +16,60 @@ class CodeTemplateGeneratorExtension : IrGenerationExtension {
     ) {
         val dispatcher = TGDispatcher()
         moduleFragment.acceptVoid(dispatcher)
-        ExtensionCodeStorage.templates.addAll(dispatcher.templates)
 
-        for((key, value) in dispatcher.eventFunctions) {
-            if(ExtensionCodeStorage.eventFunctions[key] == null) {
-                ExtensionCodeStorage.eventFunctions[key] = mutableListOf()
-            }
-            ExtensionCodeStorage.eventFunctions[key]!!.addAll(value)
+        for(file in dispatcher.storage) {
+            file.save()
         }
+
+        /*
+        val coreTemplates: List<CodeTemplate> = if(enableOptimizations) {
+            var templates = ExtensionCodeStorage.templates.toList()
+            val entryPoints = ExtensionCodeStorage.eventFunctions
+                .filterKeys { it in ExtensionCodeStorage.eventTypeMap }
+                .values.flatten().toSet()
+            for(opt in TemplateOptimization.pipeline(entryPoints)) {
+                templates = opt.optimizeAll(templates)
+            }
+            templates.map { CodeTemplate("kt2df", "", 1, it) }
+        } else {
+            ExtensionCodeStorage.templates.map { CodeTemplate("kt2df", "", 1, it) }
+        }
+         */
+
+        /*
+        for((key, value) in ExtensionCodeStorage.eventFunctions) {
+            if(!ExtensionCodeStorage.eventTypeMap.containsKey(key)) {
+                continue
+            }
+
+            val blocks = mutableListOf<TemplateElement>()
+            blocks.add(ExtensionCodeStorage.eventTypeMap[key]!!)
+
+            for(func in value) {
+                blocks.add(CallFunction(
+                    func,
+                    Args.create()
+                        .singleton("return", VariableItem("_", VariableItem.Scope.LINE))
+                        .singleton("local-<event>", NumberItem("0"))
+                ))
+            }
+
+            templates.add(CodeTemplate(
+                "kt2df",
+                "",
+                1,
+                CodeData(blocks)
+            ))
+        }
+
+        File("./templates.txt").writeText(
+            templates.map { x -> x.codeJson() }
+                .joinToString("\n")
+        )
+         */
+
+        /*
+        TCServer.place(templates)
+         */
     }
 }

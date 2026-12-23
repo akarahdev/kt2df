@@ -1,10 +1,11 @@
 package dev.akarah.kt2df.compiler.codetemplate.varitem.values
 
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** [slot] is the chest slot DiamondFire expects this tag in. If null, tags are packed towards the end of the chest. */
+@Serializable
 data class BlockTag(
     val tag: String,
     val option: String,

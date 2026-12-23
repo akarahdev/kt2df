@@ -1,6 +1,7 @@
 package dev.akarah.kt2df.compiler.codetemplate.varitem.args
 
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -11,7 +12,8 @@ fun args(block: Args.() -> Unit): Args {
     return a
 }
 
-interface Args {
+@Serializable
+sealed interface Args {
     companion object {
         fun create(): Args {
             return ArgsImpl()

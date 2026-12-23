@@ -1,6 +1,5 @@
 package dev.akarah.kt2df.compiler
 
-import dev.akarah.kt2df.compiler.extension.CodeTemplateFinalizationExtension
 import dev.akarah.kt2df.compiler.extension.CodeTemplateGeneratorExtension
 import dev.akarah.kt2df.compiler.extension.IrDumpExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
@@ -20,6 +19,5 @@ class PluginRegistrar : CompilerPluginRegistrar() {
 
         IrGenerationExtension.registerExtension(IrDumpExtension())
         IrGenerationExtension.registerExtension(CodeTemplateGeneratorExtension())
-        IrGenerationExtension.registerExtension(CodeTemplateFinalizationExtension())
     }
 }

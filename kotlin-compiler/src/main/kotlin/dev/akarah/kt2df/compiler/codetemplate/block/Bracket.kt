@@ -1,9 +1,11 @@
 package dev.akarah.kt2df.compiler.codetemplate.block
 
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+@Serializable
 data class Bracket(val direction: Direction, val kind: Kind) : TemplateElement {
     override fun json(): JsonElement {
         return buildJsonObject {
@@ -13,11 +15,13 @@ data class Bracket(val direction: Direction, val kind: Kind) : TemplateElement {
         }
     }
 
+    @Serializable
     enum class Direction(val id: String) {
         OPEN("open"),
         CLOSE("close")
     }
 
+    @Serializable
     enum class Kind(val id: String) {
         NORMAL("norm"),
         REPEAT("repeat")

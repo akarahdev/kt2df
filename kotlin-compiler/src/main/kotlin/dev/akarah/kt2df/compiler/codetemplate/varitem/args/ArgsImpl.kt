@@ -2,11 +2,13 @@ package dev.akarah.kt2df.compiler.codetemplate.varitem.args
 
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+@Serializable
 class ArgsImpl(
     val slots: MutableMap<String, ArgsSlot> = linkedMapOf(),
     val mode: Mode = Mode.CHEST
