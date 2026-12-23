@@ -175,6 +175,31 @@ class Variant(Slot):
         return perms
 
 @dataclass
+class FuncSignature:
+    codeblock: str
+    action_name: str
+    params: ParamSet
+    returns: str
+
+    def __init__(self, codeblock: str, action_name: str, params: ParamSet):
+        self.codeblock = codeblock
+        self.action_name = action_name
+        self.params = params.copy()
+        self.returns = "Unit"
+        if len(self.params) > 0:
+            first_param_slot = self.params[0].slot
+            if isinstance(first_param_slot, Singleton):
+                self.params.pop(0)
+                self.returns = "T"
+
+    def to_external_signature(self) -> str:
+        func_name = f"{self.codeblock}_{sanitize_name(self.action_name)}_{collect_symbols(self.params)}"
+        signature = collect_kotlin_sig(self.params)
+        if self.returns == "Unit":
+            return f"external fun {func_name}({signature})"
+        else:
+            return f"external fun <T> {func_name}({signature}): T"
+@dataclass
 class FuncParam:
     # corresponding code slot id
     id: int
@@ -238,6 +263,15 @@ def collect_symbols(set: ParamSet) -> str:
         sb += param.symbol
     return sb
 
+def sanitize_name(name: str) -> str:
+    return (name.replace("+", "plus")
+            .replace("-", "minus")
+            .replace("/", "slash")
+            .replace("%", "mod")
+            .replace("!", "not")
+            .replace("=", "eq"))
+
+
 def collect_kotlin_sig(set: ParamSet) -> str:
     out = []
     for param in set:
@@ -249,13 +283,25 @@ def print_signatures(action: dict, sets: list[Permute[FuncParam]]):
     action_name = str(action["name"]).replace(" ", "_")
 
     if len(sets) == 0:
-        print(f"external fun {codeblock}_{action_name}()")
+        signature = FuncSignature(
+            codeblock,
+            action_name,
+            []
+        )
+        print(signature.to_external_signature())
         return
 
     permuted: Permute[ParamSet] = permute(sets)
     for permutation in permuted:
         flattened: ParamSet = [item for sublist in permutation for item in sublist]
-        print(f"external fun {codeblock}_{action_name}_{collect_symbols(flattened)}({collect_kotlin_sig(flattened)})")
+        print(f"")
+
+        signature = FuncSignature(
+            codeblock,
+            action_name,
+            flattened
+        )
+        print(signature.to_external_signature())
 
 
 if __name__ == "__main__":
