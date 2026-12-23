@@ -8,7 +8,7 @@ import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.visitors.acceptVoid
 import java.io.File
 
-class CodeTemplateGeneratorExtension : IrGenerationExtension {
+class CodeTemplateGeneratorExtension(val storageDir: File) : IrGenerationExtension {
 
     override fun generate(
         moduleFragment: IrModuleFragment,
@@ -18,22 +18,11 @@ class CodeTemplateGeneratorExtension : IrGenerationExtension {
         moduleFragment.acceptVoid(dispatcher)
 
         for(file in dispatcher.storage) {
-            file.save()
+            file.save(storageDir)
         }
 
         /*
-        val coreTemplates: List<CodeTemplate> = if(enableOptimizations) {
-            var templates = ExtensionCodeStorage.templates.toList()
-            val entryPoints = ExtensionCodeStorage.eventFunctions
-                .filterKeys { it in ExtensionCodeStorage.eventTypeMap }
-                .values.flatten().toSet()
-            for(opt in TemplateOptimization.pipeline(entryPoints)) {
-                templates = opt.optimizeAll(templates)
-            }
-            templates.map { CodeTemplate("kt2df", "", 1, it) }
-        } else {
-            ExtensionCodeStorage.templates.map { CodeTemplate("kt2df", "", 1, it) }
-        }
+
          */
 
         /*

@@ -18,6 +18,8 @@ class PluginRegistrar : CompilerPluginRegistrar() {
         PluginRegistrar.configuration = configuration
 
         IrGenerationExtension.registerExtension(IrDumpExtension())
-        IrGenerationExtension.registerExtension(CodeTemplateGeneratorExtension())
+        IrGenerationExtension.registerExtension(CodeTemplateGeneratorExtension(
+            configuration.getNotNull(Kt2dfCommandLineProcessor.STORAGE_DIR)
+        ))
     }
 }
