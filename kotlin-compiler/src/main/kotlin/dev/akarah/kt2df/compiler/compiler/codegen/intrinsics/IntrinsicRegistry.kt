@@ -5,6 +5,7 @@ import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.action.gameValues
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.action.locationActions
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.action.playerActions
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.action.selectObjectActions
+import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated.generatedIntrinsics
 
 object IntrinsicRegistry {
     val intrinsics: MutableMap<String, IntrinsicCtx.() -> VarItem?> = mutableMapOf()
@@ -19,6 +20,7 @@ object IntrinsicRegistry {
         this.selectObjectActions()
         this.playerActions()
 
+        this.generatedIntrinsics()
     }
 
     fun register(id: String, func: IntrinsicCtx.() -> Unit) {

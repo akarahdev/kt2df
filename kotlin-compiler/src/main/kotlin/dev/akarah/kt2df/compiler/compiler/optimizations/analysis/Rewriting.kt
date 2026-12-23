@@ -9,6 +9,7 @@ import dev.akarah.kt2df.compiler.codetemplate.block.EntityEvent
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
 import dev.akarah.kt2df.compiler.codetemplate.block.GameAction
 import dev.akarah.kt2df.compiler.codetemplate.block.GameEvent
+import dev.akarah.kt2df.compiler.codetemplate.block.IfEntity
 import dev.akarah.kt2df.compiler.codetemplate.block.IfGame
 import dev.akarah.kt2df.compiler.codetemplate.block.IfPlayer
 import dev.akarah.kt2df.compiler.codetemplate.block.IfVariable
@@ -135,6 +136,7 @@ internal fun TemplateElement.map(
     is EntityAction -> EntityAction(action, args.map(item))
     is GameAction -> GameAction(action, args.map(item))
     is PlayerAction -> PlayerAction(action, args.map(item))
+    is IfEntity -> IfEntity(action, args.map(item))
     is IfGame -> IfGame(action, args.map(item), attribute)
     is IfPlayer -> IfPlayer(action, args.map(item))
     is IfVariable -> IfVariable(action, args.map(item), attribute)

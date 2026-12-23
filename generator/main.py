@@ -4,7 +4,7 @@ from abc import abstractmethod
 from dataclasses import dataclass
 from typing import Sequence
 
-ACTION_DUMP_FILE_NAME: str = "resources/codeslots_actiondump_9_1.json"
+ACTION_DUMP_FILE_NAME: str = "./generator/resources/codeslots_actiondump_9_1.json"
 
 type Permute[T] = list[list[T]]
 type SlotSet = list[Slot]
@@ -23,12 +23,12 @@ type_map = {
     "BLOCK": "String",
     "ENTITY_TYPE": "Item",
     "POTION": "PotionEffect",
-    "VARIABLE": "Any",
-    "ANY_TYPE": "Any",
+    "VARIABLE": "Any?",
+    "ANY_TYPE": "Any?",
     "PARTICLE": "ParticleEffect",
     "ITEM": "Item",
-    "LIST": "DfList",
-    "DICT": "DfDict",
+    "LIST": "DfList<*>",
+    "DICT": "DfDict<*, *>",
     "SOUND": "Sound",
     "BYTE": "Byte",
     "PROJECTILE": "Item",
@@ -55,24 +55,35 @@ class Slot(abc.ABC):
     id: int
 
     @staticmethod
-    def parse_slot_set(raw_slots: list[dict]) -> SlotSet:
+    def parse_slot_set(action: dict, raw_slots: list[dict]) -> SlotSet:
         real_slots = []
         for slot in raw_slots:
             if slot["type"] == "static":
                 continue
 
             try:
-                real_slot = Slot.from_dict(slot)
+                real_slot = Slot.from_dict(action, slot)
                 real_slots.append(real_slot)
             except KeyError as k:
                 pass
         return real_slots
 
     @staticmethod
-    def from_dict(value: dict) -> Slot:
+    def from_dict(action: dict, value: dict) -> Slot:
         match value["type"]:
             case "tag":
-                return Tag(value["id"], value["tag"])
+                default_option = ""
+                chest_slot = None
+                tag_set = reversed(list(action["tags"]))
+                for tag in tag_set:
+                    if tag["name"] == value["tag"]:
+                        chest_slot = tag["slot"]
+                        if "defaultOption" in tag:
+                            default_option = tag["defaultOption"]
+                        else:
+                            default_option = tag["options"][0]["name"]
+
+                return Tag(value["id"], value["tag"], default_option, chest_slot)
             case "single":
                 return Singleton(value["id"], value["argument"]["type"])
             case "plural":
@@ -82,7 +93,7 @@ class Slot(abc.ABC):
                 variants = value["variants"]
                 for variant in variants:
                     raw_slots = variant["slots"]
-                    slot_set = Slot.parse_slot_set(raw_slots)
+                    slot_set = Slot.parse_slot_set(action, raw_slots)
                     variant_set.append(slot_set)
                 return Variant(variant_set)
             case "static":
@@ -109,7 +120,7 @@ class Singleton(Slot):
             [
                 FuncParam(
                     self.id,
-                    f"single{self.id}",
+                    f"single{self.id}_{self.argtype}",
                     self.argtype,
                     f"s{self.argtype[0].lower()}",
                     self
@@ -152,10 +163,14 @@ class Static(Slot):
 class Tag(Slot):
     id: int
     name: str
+    default: str
+    chest_slot: int
 
-    def __init__(self, id: int, name: str):
+    def __init__(self, id: int, name: str, default: str, chest_slot: int):
         self.id = id
         self.name = name
+        self.default = default
+        self.chest_slot = chest_slot
 
     def permutation_options(self) -> Permute[FuncParam]:
         return [
@@ -213,7 +228,7 @@ class FuncSignature:
         if self.returns == "Unit":
             return f"external fun {func_name}({signature})"
         else:
-            return f"external fun <T> {func_name}({signature}): T"
+            return f"external fun {func_name}({signature})"
 
     def register_generation(self) -> str:
         intrinsic_name = f"diamondfire.intrinsics.codeblocks.{self.func_name()}"
@@ -221,7 +236,7 @@ class FuncSignature:
         out_str = ""
         out_str += f'\n    register("{intrinsic_name}") {{'
 
-        out_str += f'\n        {code_block_map[self.codeblock]}("{self.action_name}") {{'
+        out_str += f'\n        {code_block_map[self.codeblock]}("{self.action_name}", args {{'
         pidx = 0
         param_iter = ListIter(self.params)
         try:
@@ -229,10 +244,7 @@ class FuncSignature:
                 param = param_iter.next()
                 if isinstance(param.slot, Singleton):
                     out_str += '\n            '
-                    if not param.return_in:
-                        out_str += f'singleton("{param.slot.id}", params[{pidx}])'
-                    else:
-                        out_str += f'singleton("{param.slot.id}", returnIn)'
+                    out_str += f'singleton("{param.slot.id}", params[{pidx}])'
 
                 if isinstance(param.slot, Plural):
                     out_str += '\n            '
@@ -240,23 +252,24 @@ class FuncSignature:
                     pidx += 1
                     while True:
                         peeking = param_iter.peek()
-                        if peeking is not None and isinstance(peeking.slot, Plural):
+                        if peeking is not None and peeking.slot is param.slot:
                             _ = param_iter.next()
                             out_str += f', params[{pidx}]'
                             pidx += 1
                         else:
                             out_str += '))'
                             break
-
+                    # pidx already points at the next param
+                    continue
 
                 if isinstance(param.slot, Tag):
                     out_str += '\n            '
-                    out_str += f'singleton("{param.slot.id}", BlockTag("{param.slot.name}", params[{pidx}]))'
+                    out_str += f'singleton("{param.slot.id}", blockTag("{param.slot.name}", "{param.slot.default}", params[{pidx}], {param.slot.chest_slot}))'
                 pidx += 1
         except StopIteration:
             pass
 
-        out_str += '\n        }'
+        out_str += '\n        })'
         out_str += '\n    }'
 
         return out_str
@@ -313,6 +326,7 @@ class FuncParam:
 def main():
     action_dump = get_action_dump()
     actions = action_dump["actions"]
+    signatures: list[FuncSignature] = []
 
     cnt = 0
     for action in actions:
@@ -327,19 +341,42 @@ def main():
             continue
 
         raw_slots: list[dict] = action["slots"]
-        real_slots = Slot.parse_slot_set(raw_slots)
+        real_slots = Slot.parse_slot_set(action, raw_slots)
 
-        # print(f"{action["codeblockName"]} {action["name"].strip()} {real_slots}")
 
         permset = []
         for slot in real_slots:
             permset.append(slot.permutation_options())
 
-        # print(permset)
-        print_signatures(action, permset)
-        print()
+        signatures.extend(get_signatures(action, permset))
 
         cnt += 1
+
+    print(f"Found {cnt} actions, pasting into files")
+
+    with open("df-api/src/main/kotlin/diamondfire/intrinsics/codeblocks/GeneratedIntrinsicSignatures.kt", "w+") as f:
+        f.write("package diamondfire.intrinsics.codeblocks")
+        f.write("\n\n")
+        f.write("""
+        import diamondfire.values.*
+        """)
+
+        for sig in signatures:
+            f.write(sig.to_external_signature())
+            f.write("\n")
+
+    with open("kotlin-compiler/src/main/kotlin/dev/akarah/kt2df/compiler/compiler/codegen/intrinsics/generated/GeneratedIntrinsicRegistration.kt", "w+") as f:
+        f.write("package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated")
+        f.write("\n\n")
+        f.write("""
+        import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicRegistry
+        import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
+        """)
+        f.write("fun IntrinsicRegistry.generatedIntrinsics() {\n")
+        for sig in signatures:
+            f.write(sig.register_generation())
+            f.write("\n")
+        f.write("}\n")
 
 # wtaf is this
 def permute[T](l: list[list[T]]) -> list[list[T]]:
@@ -359,7 +396,10 @@ def sanitize_name(name: str) -> str:
             .replace("/", "slash")
             .replace("%", "mod")
             .replace("!", "not")
-            .replace("=", "eq"))
+            .replace("=", "eq")
+            .replace(" ", "_")
+            .replace(">", "ge")
+            .replace("<", "le"))
 
 
 def collect_kotlin_sig(set: ParamSet) -> str:
@@ -368,21 +408,20 @@ def collect_kotlin_sig(set: ParamSet) -> str:
         out.append(f"{param.name}: {type_map[param.type]}")
     return ", ".join(out)
 
-def print_signatures(action: dict, sets: list[Permute[FuncParam]]):
+def get_signatures(action: dict, sets: list[Permute[FuncParam]]) -> list[FuncSignature]:
     if len(sets) == 0:
-        signature = FuncSignature(
-            action["codeblockName"],
-            action["name"],
-            []
-        )
-        print(signature.to_external_signature())
-        print(signature.register_generation())
-        return
+        return [
+            FuncSignature(
+                action["codeblockName"],
+                action["name"],
+                []
+            )
+        ]
 
     permuted: Permute[ParamSet] = permute(sets)
+    out: list[FuncSignature] = []
     for permutation in permuted:
         flattened: ParamSet = [item for sublist in permutation for item in sublist]
-        print(f"")
 
         signature = FuncSignature(
             action["codeblockName"],
@@ -390,8 +429,9 @@ def print_signatures(action: dict, sets: list[Permute[FuncParam]]):
             flattened
         )
 
-        print(signature.to_external_signature())
-        print(signature.register_generation())
+        out.append(signature)
+
+    return out
 
 
 if __name__ == "__main__":

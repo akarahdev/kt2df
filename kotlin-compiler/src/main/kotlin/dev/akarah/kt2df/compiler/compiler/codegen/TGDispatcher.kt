@@ -2,13 +2,11 @@ package dev.akarah.kt2df.compiler.compiler.codegen
 
 import dev.akarah.kt2df.compiler.PluginRegistrar
 import dev.akarah.kt2df.compiler.codetemplate.CodeData
-import dev.akarah.kt2df.compiler.codetemplate.CodeTemplate
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
 import org.jetbrains.kotlin.backend.common.getCompilerMessageLocation
 import org.jetbrains.kotlin.backend.jvm.codegen.AnnotationCodegen.Companion.annotationClass
-import org.jetbrains.kotlin.backend.wasm.ir2wasm.locationTarget
 import org.jetbrains.kotlin.cli.reportException
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -110,10 +108,16 @@ class TGDispatcher(
         val args = mutableListOf<ParameterItem>()
         args.add(ParameterItem("return", DfType.VARIABLE))
 
+        var type = DfType.ANY
+        val passParamsByRef = function.annotations.findByClass("diamondfire.intrinsics.annotations.PassParamsByRef")
+        if(passParamsByRef != null) {
+            type = DfType.VARIABLE
+        }
+
         for(parameter in function.parameters) {
             args.add(ParameterItem(
                 ctx.localVar(parameter.name.asString()).data,
-                DfType.ANY
+                type
             ))
         }
 

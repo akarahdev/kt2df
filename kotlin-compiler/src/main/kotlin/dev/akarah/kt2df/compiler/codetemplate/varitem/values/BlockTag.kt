@@ -4,7 +4,13 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-data class BlockTag(val tag: String, val option: String, val variable: VariableItem? = null) : VarItem {
+/** [slot] is the chest slot DiamondFire expects this tag in. If null, tags are packed towards the end of the chest. */
+data class BlockTag(
+    val tag: String,
+    val option: String,
+    val variable: VariableItem? = null,
+    val slot: Int? = null
+) : VarItem {
     override fun id(): String = "bl_tag"
 
     override fun data(codeblockId: String, action: String): JsonElement {

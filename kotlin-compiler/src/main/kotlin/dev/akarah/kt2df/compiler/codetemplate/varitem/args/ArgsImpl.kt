@@ -64,7 +64,7 @@ class ArgsImpl(
             for(entry in rv) {
                 val slot = entry.value
                 if(slot is ArgsSlot.Singleton && slot.value is BlockTag) {
-                    slots.add(ChestSlot(idx2, slot.value))
+                    slots.add(ChestSlot(slot.value.slot ?: idx2, slot.value))
                     idx2--
                 }
             }

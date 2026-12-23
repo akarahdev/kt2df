@@ -9,6 +9,7 @@ import dev.akarah.kt2df.compiler.codetemplate.block.EntityEvent
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
 import dev.akarah.kt2df.compiler.codetemplate.block.GameAction
 import dev.akarah.kt2df.compiler.codetemplate.block.GameEvent
+import dev.akarah.kt2df.compiler.codetemplate.block.IfEntity
 import dev.akarah.kt2df.compiler.codetemplate.block.IfGame
 import dev.akarah.kt2df.compiler.codetemplate.block.IfPlayer
 import dev.akarah.kt2df.compiler.codetemplate.block.IfVariable
@@ -37,7 +38,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VectorItem
 interface CodeBuilder {
     val TRUE get() = NumberItem("1")
     val FALSE get() = NumberItem("0")
-    val NULL get() = NumberItem("0")
+    val NULL get() = StringItem("€kt2df.null")
     val UNIT get() = NumberItem("0")
 
     fun emit(block: TemplateElement)
@@ -54,6 +55,22 @@ interface CodeBuilder {
 
     fun gameAction(action: String, args: Args) {
         emit(GameAction(action, args))
+    }
+
+    fun ifPlayer(action: String, args: Args) {
+        emit(IfPlayer(action, args))
+    }
+
+    fun ifEntity(action: String, args: Args) {
+        emit(IfEntity(action, args))
+    }
+
+    fun ifGame(action: String, args: Args) {
+        emit(IfGame(action, args))
+    }
+
+    fun ifVar(action: String, args: Args) {
+        emit(IfVariable(action, args))
     }
 
     fun setVar(action: String, args: Args) {
@@ -136,10 +153,10 @@ interface CodeBuilder {
         return BlockTag(tag, option)
     }
 
-    fun blockTag(tag: String, default: String, value: VarItem): BlockTag {
+    fun blockTag(tag: String, default: String, value: VarItem, slot: Int? = null): BlockTag {
         return when(value) {
-            is VariableItem -> BlockTag(tag, default, value)
-            is StringItem -> BlockTag(tag, value.data)
+            is VariableItem -> BlockTag(tag, default, value, slot)
+            is StringItem -> BlockTag(tag, value.data, slot = slot)
             else -> throw UnsupportedOperationException()
         }
     }

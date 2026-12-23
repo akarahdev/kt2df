@@ -3,6 +3,7 @@ package dev.akarah.kt2df.compiler.compiler.optimizations.analysis
 import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
 import dev.akarah.kt2df.compiler.codetemplate.block.Control
 import dev.akarah.kt2df.compiler.codetemplate.block.Else
+import dev.akarah.kt2df.compiler.codetemplate.block.IfEntity
 import dev.akarah.kt2df.compiler.codetemplate.block.IfGame
 import dev.akarah.kt2df.compiler.codetemplate.block.IfPlayer
 import dev.akarah.kt2df.compiler.codetemplate.block.IfVariable
@@ -36,7 +37,7 @@ internal class ControlFlow private constructor(
                 }
             }
             is Repeat if element.action == "Forever" -> intArrayOf(idx + 1)
-            is Repeat, is IfVariable, is IfPlayer, is IfGame -> intArrayOf(idx + 1, closeOf(idx) + 1)
+            is Repeat, is IfVariable, is IfPlayer, is IfEntity, is IfGame -> intArrayOf(idx + 1, closeOf(idx) + 1)
             is Control -> when(element.action) {
                 "Return", "ReturnNTimes", "End" -> intArrayOf(end)
                 "StopRepeat" -> intArrayOf(closeOf(enclosingRepeat[idx]) + 1)
@@ -93,7 +94,7 @@ internal class ControlFlow private constructor(
 
     companion object {
         private fun isBracketed(element: TemplateElement?) =
-            element is Repeat || element is IfVariable || element is IfPlayer || element is IfGame || element is Else
+            element is Repeat || element is IfVariable || element is IfPlayer || element is IfEntity || element is IfGame || element is Else
 
         /** Returns null if the template is malformed, such as when it has unbalanced brackets. */
         fun of(blocks: List<TemplateElement>): ControlFlow? {
