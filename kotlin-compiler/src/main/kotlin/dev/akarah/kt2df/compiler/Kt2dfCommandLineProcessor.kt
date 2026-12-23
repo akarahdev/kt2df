@@ -12,19 +12,27 @@ class Kt2dfCommandLineProcessor : CommandLineProcessor {
     companion object {
         val STORAGE_DIR = CompilerConfigurationKey.create<File>("kt2df storage directory")
 
+        val PROJECT_DIR = CompilerConfigurationKey.create<File>("kt2df project directory")
+
         private val STORAGE_DIR_OPTION = CliOption(
             optionName = "storageDir",
             valueDescription = "<path>",
             description = "Directory that the compiled templates of each file are saved to",
         )
+        private val PROJECT_DIR_OPTION = CliOption(
+            optionName = "projectDir",
+            valueDescription = "<path>",
+            description = "Directory that source paths are relative to in the storage directory",
+        )
     }
 
     override val pluginId: String = "dev.akarah.kt2df"
-    override val pluginOptions: Collection<AbstractCliOption> = listOf(STORAGE_DIR_OPTION)
+    override val pluginOptions: Collection<AbstractCliOption> = listOf(STORAGE_DIR_OPTION, PROJECT_DIR_OPTION)
 
     override fun processOption(option: AbstractCliOption, value: String, configuration: CompilerConfiguration) {
         when(option) {
             STORAGE_DIR_OPTION -> configuration.put(STORAGE_DIR, File(value))
+            PROJECT_DIR_OPTION -> configuration.put(PROJECT_DIR, File(value))
         }
     }
 }

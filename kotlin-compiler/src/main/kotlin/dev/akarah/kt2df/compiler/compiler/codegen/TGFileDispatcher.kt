@@ -23,6 +23,7 @@ import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.name.Name
+import java.io.File
 import kotlin.text.get
 
 class TGFileDispatcher(
@@ -156,7 +157,8 @@ class TGFileDispatcher(
         return FileStorage(
             file.nameWithPackage,
             templates,
-            eventFunctions
+            eventFunctions,
+            File(file.fileEntry.name)
         )
     }
 }

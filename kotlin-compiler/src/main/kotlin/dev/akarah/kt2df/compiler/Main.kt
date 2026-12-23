@@ -1,6 +1,13 @@
 package dev.akarah.kt2df.compiler
 
+import dev.akarah.kt2df.compiler.codetemplate.CodeData
 import dev.akarah.kt2df.compiler.codetemplate.CodeTemplate
+import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
+import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
+import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
+import dev.akarah.kt2df.compiler.compiler.codegen.EventData
 import dev.akarah.kt2df.compiler.compiler.optimizations.TemplateOptimization
 import dev.akarah.kt2df.compiler.compiler.sending.TCServer
 import dev.akarah.kt2df.compiler.extension.FileStorage
@@ -8,15 +15,11 @@ import java.io.File
 
 fun main(args: Array<String>) {
     val storageFiles = args.map { File(it) }
-        .flatMap { it.listFiles().orEmpty().toList() }
+        .flatMap { it.walkTopDown() }
         .filter { it.extension == "json" }
         .sortedBy { it.path }
         .map { FileStorage.load(it) }
 
-    println("[kt2df] Found ${storageFiles.size} storage files")
-
-
-    var datas = storageFiles.flatMap { it.templates }
     val entrypointMaps = storageFiles.map { it.eventFunctions }
     val entrypointMap = mutableMapOf<String, MutableList<String>>()
     for (submap in entrypointMaps) {
@@ -28,10 +31,38 @@ fun main(args: Array<String>) {
             }
         }
     }
+
+    var datas = storageFiles.flatMap { it.templates }.toMutableList()
+
     val entrypoints1 = entrypointMap.values.flatten().toSet()
     for (opt in TemplateOptimization.pipeline(entrypoints1)) {
-        datas = opt.optimizeAll(datas)
+        datas = opt.optimizeAll(datas).toMutableList()
     }
+
+    val eventFunctions = storageFiles.map { it.eventFunctions }
+    for(fileEventFunctions in eventFunctions) {
+        for((key, value) in fileEventFunctions) {
+            if(!EventData.eventTypeMap.containsKey(key)) {
+                continue
+            }
+
+            val blocks = mutableListOf<TemplateElement>()
+            blocks.add(EventData.eventTypeMap[key]!!)
+
+            for(func in value) {
+                blocks.add(
+                    CallFunction(
+                        func,
+                        Args.create()
+                            .singleton("return", VariableItem("_", VariableItem.Scope.LINE))
+                            .singleton("local-<event>", NumberItem("0"))
+                    )
+                )
+            }
+            datas.add(CodeData(blocks))
+        }
+    }
+
     val coreTemplates: List<CodeTemplate> = datas.map { CodeTemplate("kt2df", "1", 1, it) }
 
     TCServer.place(coreTemplates)

@@ -12,6 +12,8 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilerPluginSupportPlugin
 import org.jetbrains.kotlin.gradle.plugin.SubpluginArtifact
 import org.jetbrains.kotlin.gradle.plugin.SubpluginOption
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompileTool
+import java.io.File
 
 class Kt2dfGradlePlugin : KotlinCompilerPluginSupportPlugin {
     private companion object {
@@ -38,11 +40,22 @@ class Kt2dfGradlePlugin : KotlinCompilerPluginSupportPlugin {
 
     override fun applyToCompilation(kotlinCompilation: KotlinCompilation<*>): Provider<List<SubpluginOption>> {
         val storageDir = storageDir(kotlinCompilation.project, kotlinCompilation.name)
+        val projectDir = kotlinCompilation.project.projectDir
         // Without this, the storage would be missing whenever compilation is skipped by the build cache.
-        kotlinCompilation.compileTaskProvider.configure { it.outputs.dir(storageDir) }
+        kotlinCompilation.compileTaskProvider.configure { task ->
+            task.outputs.dir(storageDir)
+
+            val sources = (task as KotlinCompileTool).sources
+            task.doLast { deleteOrphans(storageDir.get().asFile, projectDir, sources.files) }
+        }
 
         // Internal options aren't task inputs, so the absolute path doesn't affect the build cache.
-        return storageDir.map { listOf(InternalSubpluginOption("storageDir", it.asFile.absolutePath)) }
+        return storageDir.map {
+            listOf(
+                InternalSubpluginOption("storageDir", it.asFile.absolutePath),
+                InternalSubpluginOption("projectDir", projectDir.absolutePath),
+            )
+        }
     }
 
     private fun storageDir(project: Project, compilation: String): Provider<Directory> =
@@ -97,4 +110,18 @@ class Kt2dfGradlePlugin : KotlinCompilerPluginSupportPlugin {
             task.argumentProviders.add(CommandLineArgumentProvider { storage.files.map { it.absolutePath } })
         }
     }
+}
+
+/**
+ * Incremental compilation only looks at files that changed, so the compiler plugin never finds out
+ * about deleted ones. The paths have to match the ones that `FileStorage.save` uses.
+ */
+private fun deleteOrphans(storageDir: File, projectDir: File, sources: Set<File>) {
+    val expected = sources.mapTo(mutableSetOf()) { source ->
+        val base = if(source.startsWith(projectDir)) projectDir else source.toPath().root.toFile()
+        storageDir.resolve("${source.relativeTo(base).path}.json")
+    }
+    storageDir.walkBottomUp()
+        .filter { it.isFile && it.extension == "json" && it !in expected }
+        .forEach { it.delete() }
 }
