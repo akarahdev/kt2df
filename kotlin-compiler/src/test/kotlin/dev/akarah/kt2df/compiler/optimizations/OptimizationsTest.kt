@@ -189,6 +189,39 @@ class OptimizationsTest {
         assertEquals(main.blocks.json(), optimize(listOf(main), CopyElision).single().blocks.json())
     }
 
+    /** Copies an object to `y`, makes a virtual call on the original, and then uses both. */
+    private fun virtualCall(receiverType: DfType, body: CodegenCtx.() -> Unit) = listOf(
+        template("main") {
+            setVar("CreateDict", args { singleton(gameVar("obj")) })
+            setVar("SetDictValue", args { singleton(gameVar("obj")); singleton(str("__class")); singleton(str("A")) })
+            set(localVar("x"), str("obj"))
+            set(localVar("y"), localVar("x"))
+            callFunction("%entry(%var(local-x),__class).change", args {
+                singleton("return", tempVar())
+                singleton("<this>", localVar("x"))
+            })
+            log(localVar("x"), localVar("y"))
+        },
+        template("A.change", ret, ParameterItem("local-<this>", receiverType), body = body)
+    )
+
+    @Test
+    fun `virtual calls can change a receiver that is passed by reference`() {
+        val before = virtualCall(DfType.VARIABLE) { set(localVar("<this>"), str("changed")) }
+        val after = optimize(before, CopyElision, FunctionInlining(12), CopyElision)
+        assertSameBehavior(before, after)
+        assertEquals("changed, obj", Interpreter(after, true).run("main").first())
+    }
+
+    @Test
+    fun `virtual calls do not change a receiver that is passed by value`() {
+        val before = virtualCall(DfType.ANY) { log(localVar("<this>")) }
+        val after = optimize(before, CopyElision)
+        assertSameBehavior(before, after)
+        // The copy is gone, since the call can't make the two variables different.
+        assertTrue(after[0].blocks.size < before[0].blocks.size)
+    }
+
     // ---- function inlining ----
 
     private val double = template("double", ret, param("x")) {
@@ -246,6 +279,36 @@ class OptimizationsTest {
         assertTrue(after[0].blocks.none { it is CallFunction })
         assertSameBehavior(listOf(main, sign), after)
         assertEquals(listOf("-1", "1"), Interpreter(after, false).run("main"))
+    }
+
+    @Test
+    fun `functions that change the selection are inlined`() {
+        val select = template("select", ret, param("name")) {
+            selectObject("PlayerName", args { singleton(localVar("name")) })
+        }
+        val deselect = template("deselect", ret) { selectObject("Reset", Args.create()) }
+        val send = template("send", ret, param("name"), param("message")) {
+            callFunction("select", args { singleton("return", tempVar()); singleton("name", localVar("name")) })
+            log(localVar("message"))
+            callFunction("deselect", args { singleton("return", tempVar()) })
+        }
+        val main = template("main") {
+            callFunction("send", args {
+                singleton("return", tempVar()); singleton("name", str("a")); singleton("message", num(1))
+            })
+            log(num(2))
+            // Called while there already is a selection, which it replaces.
+            callFunction("select", args { singleton("return", tempVar()); singleton("name", str("b")) })
+            callFunction("send", args {
+                singleton("return", tempVar()); singleton("name", str("c")); singleton("message", num(3))
+            })
+            log(num(4))
+        }
+        val before = listOf(main, send, select, deselect)
+        val after = optimize(before, CopyElision, FunctionInlining(12), CopyElision)
+        assertTrue(after[0].blocks.none { it is CallFunction })
+        assertSameBehavior(before, after)
+        assertEquals(listOf("[a] 1", "2", "[c] 3", "4"), Interpreter(after, true).run("main"))
     }
 
     // ---- dead function elimination ----
@@ -437,7 +500,7 @@ class OptimizationsTest {
         }
 
         private fun CodegenCtx.statement(callable: Int, depth: Int, inLoop: Boolean) {
-            when(random.nextInt(24)) {
+            when(random.nextInt(26)) {
                 in 0..5 -> set(variable(), value())
                 6, 7 -> setVar(listOf("+", "-", "x").random(random), args { singleton(variable()); plural(value(), value()) })
                 8 -> setVar("+=", args { singleton(variable()); singleton(num(1)) })
@@ -476,6 +539,8 @@ class OptimizationsTest {
                 21 -> getCoord(variable(), variable(), listOf("X", "Y", "Z").random(random))
                 22 -> setVar("CreateList", args { singleton(variable()); plural(value(), value()) })
                 23 -> setVar("AppendValue", args { singleton(variable()); plural(value()) })
+                24 -> selectObject("PlayerName", args { singleton(value()) })
+                25 -> selectObject("Reset", Args.create())
                 19 -> if(depth > 0 && random.nextInt(3) == 0) control("Return", Args.create())
             }
         }

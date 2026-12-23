@@ -78,6 +78,12 @@ internal class Effects(templates: List<CodeData>) {
         .filterValues { it.size == 1 }
         .mapValues { it.value.single().args }
 
+    /** Names, without the class, of all methods that take their receiver by reference (`@PassThisByRef`). */
+    private val receiverByReference: Set<String> = templates
+        .mapNotNull { it.blocks.firstOrNull() as? Function }
+        .filter { function -> function.args.any { it.name == "local-<this>" && it.type == DfType.VARIABLE } }
+        .mapTo(mutableSetOf()) { it.data.substringAfterLast('.') }
+
     fun access(element: TemplateElement, argument: Argument): Access {
         val index = argument.index ?: return Access.READ
         return when(element) {
@@ -105,10 +111,13 @@ internal class Effects(templates: List<CodeData>) {
                 else -> Access.REFERENCE
             }
         }
-        // Virtual calls and functions from other modules: rely on how calls are generated, which
-        // names the slots after the parameters. Only these two are ever passed by reference.
+        // Virtual calls and overloads: rely on how calls are generated, which names the slots after the
+        // parameters. Only the result and the receiver are ever passed by reference. Constructors call
+        // their receiver `local-this`, and always take it by reference.
         return when {
             slot == "return" -> Access.WRITE
+            slot == "<this>" ->
+                if(call.data.substringAfterLast('.') in receiverByReference) Access.REFERENCE else Access.READ
             slot == "local-this" || slot.toIntOrNull() != null -> Access.REFERENCE
             else -> Access.READ
         }

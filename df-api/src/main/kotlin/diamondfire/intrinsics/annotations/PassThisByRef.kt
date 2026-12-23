@@ -1,6 +1,6 @@
 package diamondfire.intrinsics.annotations
 
 @NoExport
-internal annotation class PassParamsByRef {
+internal annotation class PassThisByRef {
 
 }

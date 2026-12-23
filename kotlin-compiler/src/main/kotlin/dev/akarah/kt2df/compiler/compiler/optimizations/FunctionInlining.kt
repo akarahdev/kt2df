@@ -24,6 +24,8 @@ import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.renameLineVars
  * Replaces calls to small functions with a copy of the function's code. The function itself is
  * kept, since it may still be called from elsewhere.
  *
+ * Functions share their selection with their caller, so selections need no special handling.
+ *
  * Arguments are copied into new variables, so this should be followed by [CopyElision].
  *
  * @param maxInlineBlocks The most template elements (blocks and brackets, not counting the function's
@@ -60,9 +62,9 @@ class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
             try {
                 val analysis = TemplateAnalysis.of(blocks, effects) ?: return blocks
                 val names = NameAllocator(analysis.lineVars + analysis.reads.flatten())
-                return blocks.flatMapIndexed { idx, element ->
+                return blocks.flatMap { element ->
                     if(element is CallFunction) {
-                        inline(element, analysis, analysis.selectionBefore[idx], names) ?: listOf(element)
+                        inline(element, analysis, names) ?: listOf(element)
                     } else listOf(element)
                 }
             } finally {
@@ -73,12 +75,9 @@ class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
         private fun inline(
             call: CallFunction,
             caller: TemplateAnalysis,
-            hasSelection: Boolean,
             names: NameAllocator
         ): List<TemplateElement>? {
             val body = bodyOf(call.data) ?: return null
-            // Whether functions share a selection with their caller is up to DiamondFire.
-            if(hasSelection) return null
             if(body.unknownNames.any { it in caller.lineVars }) return null
 
             val arguments = call.args.keys().map { slot ->
@@ -143,9 +142,6 @@ class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
                 // Line variables are only cleared by an actual call. If one is used before it is set, it
                 // could have a value left over from a previous iteration of a loop around the call.
                 if((analysis.liveBefore[0] - analysis.parameters.map { it.name }.toSet()).isNotEmpty()) return null
-
-                // The same goes for whether a selection outlives the function that made it.
-                if(analysis.selectionBefore[analysis.flow.end]) return null
 
                 return InlineBody(analysis, lowerReturns(analysis) ?: return null)
             }

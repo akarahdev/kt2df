@@ -16,7 +16,6 @@ import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrTypeAlias
-import org.jetbrains.kotlin.ir.declarations.name
 import org.jetbrains.kotlin.ir.declarations.nameWithPackage
 import org.jetbrains.kotlin.ir.expressions.IrAnnotation
 import org.jetbrains.kotlin.ir.expressions.IrConst
@@ -24,7 +23,6 @@ import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.name.Name
 import java.io.File
-import kotlin.text.get
 
 class TGFileDispatcher(
     val templates: MutableList<CodeData> = mutableListOf(),
@@ -98,13 +96,15 @@ class TGFileDispatcher(
         val args = mutableListOf<ParameterItem>()
         args.add(ParameterItem("return", DfType.VARIABLE))
 
-        var type = DfType.ANY
-        val passParamsByRef = function.annotations.findByClass("diamondfire.intrinsics.annotations.PassParamsByRef")
-        if(passParamsByRef != null) {
-            type = DfType.VARIABLE
-        }
+
 
         for(parameter in function.parameters) {
+            var type = DfType.ANY
+            val passThisByRef = function.annotations.findByClass("diamondfire.intrinsics.annotations.PassThisByRef")
+            if(passThisByRef != null && parameter.name.asString() == "<this>") {
+                type = DfType.VARIABLE
+            }
+
             args.add(ParameterItem(
                 ctx.localVar(parameter.name.asString()).data,
                 type

@@ -24,7 +24,8 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
 
 /**
  * Runs templates, supporting just enough of DiamondFire to check that optimizations don't change
- * what a program does. The output is everything passed to a player action.
+ * what a program does. The output is everything passed to a player action,
+ * along with the selection it was used on.
  *
  * @param aliasReferences Whether reference parameters share their storage with the caller's variable,
  * instead of being copied back once the function returns. Optimized code should work with either.
@@ -39,6 +40,9 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
     private val shared = sortedMapOf<String, Cell>()
     private val output = mutableListOf<String>()
     private var steps = 0
+
+    /** Functions share this with their caller. */
+    private var selection: String? = null
 
     fun run(function: String): List<String> {
         call(function, listOf(), mutableMapOf())
@@ -102,8 +106,13 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
                 }
                 is CallFunction -> call(text(block.data, line), items(block.args), line)
                 is SetVariable -> set(block, line)
-                is PlayerAction -> output.add(items(block.args).joinToString { show(evaluate(it, line)) })
-                is SelectObject -> {}
+                is PlayerAction -> {
+                    val target = selection?.let { "[$it] " }.orEmpty()
+                    output.add(target + items(block.args).joinToString { show(evaluate(it, line)) })
+                }
+                is SelectObject -> selection = if(block.action == "Reset") null else {
+                    items(block.args).joinToString { show(evaluate(it, line)) }
+                }
                 is Bracket, is Else -> error("Misplaced ${block::class.simpleName} at $idx")
                 else -> error("Unsupported block $block")
             }
