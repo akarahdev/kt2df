@@ -38,6 +38,19 @@ type_map = {
     "VEHICLE": "Item"
 }
 
+code_block_map = {
+    "PLAYER ACTION": "playerAction",
+    "ENTITY ACTION": "entityAction",
+    "GAME ACTION": "gameAction",
+    "IF PLAYER": "ifPlayer",
+    "IF ENTITY": "ifEntity",
+    "IF GAME": "ifGame",
+    "IF VARIABLE": "ifVar",
+    "SET VARIABLE": "setVar",
+    "SELECT OBJECT": "selectObject",
+    "CONTROL": "control"
+}
+
 class Slot(abc.ABC):
     id: int
 
@@ -186,19 +199,91 @@ class FuncSignature:
         self.action_name = action_name
         self.params = params.copy()
         self.returns = "Unit"
-        if len(self.params) > 0:
-            first_param_slot = self.params[0].slot
-            if isinstance(first_param_slot, Singleton):
-                self.params.pop(0)
+        for param in self.params:
+            if isinstance(param.slot, Singleton) and param.type == "VARIABLE":
                 self.returns = "T"
+                param.return_in = True
+
+    def func_name(self) -> str:
+        return f"{sanitize_name(self.codeblock)}_{sanitize_name(self.action_name)}_{collect_symbols(self.params)}"
 
     def to_external_signature(self) -> str:
-        func_name = f"{self.codeblock}_{sanitize_name(self.action_name)}_{collect_symbols(self.params)}"
+        func_name = self.func_name()
         signature = collect_kotlin_sig(self.params)
         if self.returns == "Unit":
             return f"external fun {func_name}({signature})"
         else:
             return f"external fun <T> {func_name}({signature}): T"
+
+    def register_generation(self) -> str:
+        intrinsic_name = f"diamondfire.intrinsics.codeblocks.{self.func_name()}"
+
+        out_str = ""
+        out_str += f'\n    register("{intrinsic_name}") {{'
+
+        out_str += f'\n        {code_block_map[self.codeblock]}("{self.action_name}") {{'
+        pidx = 0
+        param_iter = ListIter(self.params)
+        try:
+            while True:
+                param = param_iter.next()
+                if isinstance(param.slot, Singleton):
+                    out_str += '\n            '
+                    if not param.return_in:
+                        out_str += f'singleton("{param.slot.id}", params[{pidx}])'
+                    else:
+                        out_str += f'singleton("{param.slot.id}", returnIn)'
+
+                if isinstance(param.slot, Plural):
+                    out_str += '\n            '
+                    out_str += f'plural("{param.slot.id}", listOf(params[{pidx}]'
+                    pidx += 1
+                    while True:
+                        peeking = param_iter.peek()
+                        if peeking is not None and isinstance(peeking.slot, Plural):
+                            _ = param_iter.next()
+                            out_str += f', params[{pidx}]'
+                            pidx += 1
+                        else:
+                            out_str += '))'
+                            break
+
+
+                if isinstance(param.slot, Tag):
+                    out_str += '\n            '
+                    out_str += f'singleton("{param.slot.id}", BlockTag("{param.slot.name}", params[{pidx}]))'
+                pidx += 1
+        except StopIteration:
+            pass
+
+        out_str += '\n        }'
+        out_str += '\n    }'
+
+        return out_str
+
+@dataclass
+class ListIter[T]:
+    idx: int
+    val: list[T]
+
+    def __init__(self, val: list[T]):
+        self.val = val
+        self.idx = 0
+
+    def next(self) -> T:
+        try:
+            tmp = self.val[self.idx]
+            self.idx += 1
+            return tmp
+        except IndexError:
+            raise StopIteration()
+
+    def peek(self) -> T | None:
+        try:
+            return self.val[self.idx]
+        except IndexError:
+            return None
+
 @dataclass
 class FuncParam:
     # corresponding code slot id
@@ -211,6 +296,8 @@ class FuncParam:
     symbol: str
     # corresponding code slot
     slot: Slot
+    # handled by func sig
+    return_in: bool
 
     def __init__(self, id: int, name: str, ty: str, symbol: str, slot: Slot):
         self.id = id
@@ -218,6 +305,7 @@ class FuncParam:
         self.type = ty
         self.symbol = symbol
         self.slot = slot
+        self.return_in = False
 
 
 
@@ -230,7 +318,9 @@ def main():
     for action in actions:
         block = action["codeblockName"]
 
-        if block in ["REPEAT", "CALL FUNCTION", "FUNCTION", "PROCESS", "START PROCESS"]:
+        if block in ["REPEAT", "CALL FUNCTION", "FUNCTION",
+                     "PROCESS", "START PROCESS",
+                     "PLAYER EVENT", "ENTITY EVENT", "GAME EVENT"]:
             continue
 
         if "legacyReplacement" in action:
@@ -279,16 +369,14 @@ def collect_kotlin_sig(set: ParamSet) -> str:
     return ", ".join(out)
 
 def print_signatures(action: dict, sets: list[Permute[FuncParam]]):
-    codeblock = str(action["codeblockName"]).replace(" ", "_")
-    action_name = str(action["name"]).replace(" ", "_")
-
     if len(sets) == 0:
         signature = FuncSignature(
-            codeblock,
-            action_name,
+            action["codeblockName"],
+            action["name"],
             []
         )
         print(signature.to_external_signature())
+        print(signature.register_generation())
         return
 
     permuted: Permute[ParamSet] = permute(sets)
@@ -297,11 +385,13 @@ def print_signatures(action: dict, sets: list[Permute[FuncParam]]):
         print(f"")
 
         signature = FuncSignature(
-            codeblock,
-            action_name,
+            action["codeblockName"],
+            action["name"],
             flattened
         )
+
         print(signature.to_external_signature())
+        print(signature.register_generation())
 
 
 if __name__ == "__main__":
