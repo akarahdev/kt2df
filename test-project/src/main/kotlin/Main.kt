@@ -2,7 +2,6 @@ import diamondfire.events.EventHandler
 import diamondfire.events.player.PlayerCommandEvent
 import diamondfire.events.player.PlayerJoinEvent
 import diamondfire.values.Attribute
-import diamondfire.values.EquipmentSlot
 import diamondfire.values.Item
 import diamondfire.values.Text
 import diamondfire.values.createList
@@ -16,12 +15,8 @@ fun onJoin(event: PlayerJoinEvent) {
     l.y = 51.0
     l.z = 20.0
     p.teleport(l)
-
-    val item = Item("diamond_sword")
-    item.setCount(4)
-    item.addAttribute(Attribute.SCALE, EquipmentSlot.MAIN_HAND, 2.0)
-    p.inventory().addItem(item)
-
+    p.inventory().addItem(Item("diamond_sword").setCount(4))
+    p.setAttribute(Attribute.SCALE, 10.0)
 }
 
 @EventHandler

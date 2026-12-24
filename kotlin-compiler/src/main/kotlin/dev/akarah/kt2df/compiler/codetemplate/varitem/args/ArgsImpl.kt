@@ -1,7 +1,6 @@
 package dev.akarah.kt2df.compiler.codetemplate.varitem.args
 
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
-import dev.akarah.kt2df.compiler.codetemplate.varitem.values.OmittedItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -87,7 +86,6 @@ class ArgsImpl(
     override fun singleton(
         item: VarItem
     ): Args {
-        if(item is OmittedItem) return this
         slots["${slots.size}"] = ArgsSlot.Singleton(item)
         return this
     }
@@ -96,7 +94,6 @@ class ArgsImpl(
         slot: String,
         item: VarItem
     ): Args {
-        if(item is OmittedItem) return this
         slots[slot] = ArgsSlot.Singleton(item)
         return this
     }
