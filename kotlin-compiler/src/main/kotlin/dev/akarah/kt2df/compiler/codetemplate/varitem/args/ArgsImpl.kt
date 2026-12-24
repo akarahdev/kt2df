@@ -22,7 +22,7 @@ class ArgsImpl(
         }
     }
 
-    private companion object {
+    companion object {
         fun toItemArray(args: ArgsImpl, itemOffset: Int): Pair<List<ChestSlot>, Int> {
             val slots = mutableListOf<ChestSlot>()
 
