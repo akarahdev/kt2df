@@ -1,5 +1,6 @@
 package diamondfire.values
 
+import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_GiveItems_p1sn
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SendMessage_ttt
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SendMessage_tttp1
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_Teleport_ttsl
@@ -26,6 +27,10 @@ class Player(val name: String) : Selection, Audience {
         return o
     }
 
+    fun inventory(): Inventory {
+        return PlayerInventory(this.name)
+    }
+
     internal fun select() {
         SELECT_OBJECT_PlayerName_p1(this.name)
     }
@@ -33,4 +38,21 @@ class Player(val name: String) : Selection, Audience {
     internal fun deselect() {
         SELECT_OBJECT_Reset_()
     }
+}
+
+internal class PlayerInventory(val name: String) : Inventory {
+    override fun addItem(item: Item) {
+        select()
+        PLAYER_ACTION_GiveItems_p1sn(item, 1)
+        deselect()
+    }
+
+    internal fun select() {
+        SELECT_OBJECT_PlayerName_p1(this.name)
+    }
+
+    internal fun deselect() {
+        SELECT_OBJECT_Reset_()
+    }
+
 }
