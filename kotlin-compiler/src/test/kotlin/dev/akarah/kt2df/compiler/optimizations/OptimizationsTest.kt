@@ -19,11 +19,14 @@ import dev.akarah.kt2df.compiler.compiler.codegen.CodegenCtx
 import dev.akarah.kt2df.compiler.compiler.codegen.elseBlock
 import dev.akarah.kt2df.compiler.compiler.codegen.ifVar
 import dev.akarah.kt2df.compiler.compiler.codegen.repeat
+import dev.akarah.kt2df.compiler.compiler.optimizations.ConditionSimplification
 import dev.akarah.kt2df.compiler.compiler.optimizations.CopyElision
 import dev.akarah.kt2df.compiler.compiler.optimizations.DeadFunctionElimination
 import dev.akarah.kt2df.compiler.compiler.optimizations.FunctionInlining
 import dev.akarah.kt2df.compiler.compiler.optimizations.TemplateOptimization
 import dev.akarah.kt2df.compiler.compiler.optimizations.TemplateSplitting
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -330,6 +333,164 @@ class OptimizationsTest {
         assertSameBehavior(before, optimize(before, CopyElision, FunctionInlining(12), CopyElision))
     }
 
+    // ---- condition simplification ----
+
+    private fun assertSimplified(expected: CodeData, before: CodeData) {
+        val after = optimize(listOf(before), ConditionSimplification)
+        assertEquals(expected.blocks.json(), after.single().blocks.json())
+        assertSameBehavior(listOf(before), after)
+    }
+
+    private fun CodegenCtx.compare(action: String, a: VarItem, b: VarItem): VarItem {
+        val out = tempVar()
+        set(out, FALSE)
+        ifVar(action, args { singleton(a); singleton(b) }) { set(out, TRUE) }
+        return out
+    }
+
+    /** Generates a `when` the same way as the compiler. */
+    private fun CodegenCtx.whenBlock(vararg branches: Pair<() -> VarItem, () -> VarItem>): VarItem {
+        val out = tempVar()
+        repeat("Forever", Args.create()) {
+            for([condition, result] in branches) {
+                ifVar("=", args { singleton(condition()); plural(TRUE) }) {
+                    set(out, result())
+                    control("StopRepeat", Args.create())
+                }
+            }
+            control("StopRepeat", Args.create())
+        }
+        return out
+    }
+
+    private fun CodegenCtx.logBranch(value: Int): () -> VarItem = { log(num(value)); UNIT }
+
+    @Test
+    fun `known conditions are replaced with the branch that is taken`() {
+        for([value, taken] in listOf(3 to 1, 4 to 2)) {
+            val main = template("main") {
+                set(localVar("x"), num(value))
+                ifVar("=", args { singleton(localVar("x")); plural(num(5), NumberItem("3.0")) }) { log(num(1)) }
+                elseBlock { log(num(2)) }
+            }
+            assertSimplified(template("main") { log(num(taken)) }, main)
+        }
+    }
+
+    @Test
+    fun `conditions that depend on the server are kept`() {
+        val x = CodegenCtx().gameVar("x")
+        for(value in listOf(NumberItem("%random(0,1)"), NumberItem("1.0001"), StringItem("1"), x)) {
+            val main = template("main") {
+                ifVar("=", args { singleton(value); singleton(num(1)) }) { log(num(1)) }
+            }
+            assertEquals(main.blocks.json(), optimize(listOf(main), ConditionSimplification).single().blocks.json())
+        }
+    }
+
+    @Test
+    fun `comparisons are used directly`() {
+        assertSimplified(
+            template("main") {
+                ifVar(">", args { singleton(gameVar("a")); singleton(gameVar("b")) }) { log(num(1)) }
+            },
+            template("main") {
+                val result = compare(">", gameVar("a"), gameVar("b"))
+                ifVar("=", args { singleton(result); plural(TRUE) }) { log(num(1)) }
+            }
+        )
+    }
+
+    @Test
+    fun `comparisons that are used again keep their variable`() {
+        assertSimplified(
+            template("main") {
+                set(lineVar("t-1"), FALSE)
+                ifVar(">", args { singleton(gameVar("a")); singleton(gameVar("b")) }) {
+                    set(lineVar("t-1"), TRUE)
+                    log(num(1))
+                }
+                log(lineVar("t-1"))
+            },
+            template("main") {
+                val result = compare(">", gameVar("a"), gameVar("b"))
+                ifVar("=", args { singleton(result); plural(TRUE) }) { log(num(1)) }
+                log(result)
+            }
+        )
+    }
+
+    @Test
+    fun `loop conditions are inverted`() {
+        fun program(stop: CodegenCtx.() -> Unit) = template("main") {
+            set(gameVar("i"), num(0))
+            repeat("Forever", Args.create()) {
+                stop()
+                log(gameVar("i"))
+                setVar("+=", args { singleton(gameVar("i")); singleton(num(1)) })
+            }
+        }
+        assertSimplified(
+            program {
+                ifVar("<", args { singleton(gameVar("i")); singleton(num(3)) }, "NOT") {
+                    control("StopRepeat", Args.create())
+                }
+            },
+            program {
+                val result = compare("<", gameVar("i"), num(3))
+                ifVar("=", args { singleton(result); plural(FALSE) }) { control("StopRepeat", Args.create()) }
+            }
+        )
+    }
+
+    @Test
+    fun `when with an else becomes if and else`() {
+        assertSimplified(
+            template("main") {
+                ifVar(">", args { singleton(gameVar("a")); singleton(num(1)) }) { log(num(1)) }
+                elseBlock { log(num(2)) }
+            },
+            template("main") {
+                whenBlock({ compare(">", gameVar("a"), num(1)) } to logBranch(1), { TRUE } to logBranch(2))
+            }
+        )
+    }
+
+    @Test
+    fun `and becomes nested ifs`() {
+        assertSimplified(
+            template("main") {
+                ifVar(">", args { singleton(gameVar("a")); singleton(num(1)) }) {
+                    ifVar("<", args { singleton(gameVar("a")); singleton(num(5)) }) { log(num(1)) }
+                }
+            },
+            template("main") {
+                val both = whenBlock(
+                    { compare(">", gameVar("a"), num(1)) } to { compare("<", gameVar("a"), num(5)) },
+                    { TRUE } to { FALSE }
+                )
+                whenBlock({ both } to logBranch(1))
+            }
+        )
+    }
+
+    @Test
+    fun `when with many branches never gets longer`() {
+        for(count in 1..8) for(value in 0..count) {
+            val main = template("main") {
+                set(gameVar("a"), num(value))
+                whenBlock(
+                    *Array(count) { idx -> { compare("=", gameVar("a"), num(idx)) } to logBranch(idx) },
+                    { TRUE } to logBranch(-1)
+                )
+            }
+            val old = optimize(listOf(main), CopyElision)
+            val new = optimize(listOf(main), ConditionSimplification)
+            assertTrue(new.single().blocks.size < old.single().blocks.size)
+            assertSameBehavior(listOf(main), new)
+        }
+    }
+
     // ---- function inlining ----
 
     @Test
@@ -631,7 +792,7 @@ class OptimizationsTest {
         }
 
         private fun CodegenCtx.statement(callable: Int, depth: Int, inLoop: Boolean) {
-            when(random.nextInt(26)) {
+            when(random.nextInt(29)) {
                 in 0..5 -> set(variable(), value())
                 6, 7 -> setVar(listOf("+", "-", "x").random(random), args { singleton(variable()); plural(value(), value()) })
                 8 -> setVar("+=", args { singleton(variable()); singleton(num(1)) })
@@ -672,14 +833,56 @@ class OptimizationsTest {
                 23 -> setVar("AppendValue", args { singleton(variable()); plural(value()) })
                 24 -> selectObject("PlayerName", args { singleton(value()) })
                 25 -> selectObject("Reset", Args.create())
+                26 -> if(depth < 4) {
+                    // A condition that is stored in a variable and then used.
+                    val result = lineVar(names.random(random))
+                    set(result, num(random.nextInt(2)))
+                    ifVar("<", args { singleton(value()); singleton(value()) }) { set(result, num(random.nextInt(2))) }
+                    ifVar("=", args { singleton(result); singleton(num(random.nextInt(2))) }) {
+                        statements(random.nextInt(0, 3), callable, depth + 1, inLoop)
+                    }
+                    if(random.nextBoolean()) elseBlock { statements(1, callable, depth + 1, inLoop) }
+                }
+                27, 28 -> if(depth < 4) {
+                    // Only stops are used in here, since a skip could make the loop go on forever.
+                    repeat("Forever", Args.create()) {
+                        repeat(random.nextInt(1, 5)) {
+                            if(random.nextBoolean()) statements(1, callable, depth + 1, false)
+                            ifVar("=", args { singleton(value()); singleton(value()) }) {
+                                statements(random.nextInt(0, 3), callable, depth + 1, false)
+                                if(random.nextInt(4) > 0) control("StopRepeat", Args.create())
+                            }
+                            if(random.nextInt(3) == 0) elseBlock {
+                                statements(1, callable, depth + 1, false)
+                                if(random.nextBoolean()) control("StopRepeat", Args.create())
+                            }
+                        }
+                        control("StopRepeat", Args.create())
+                    }
+                }
                 19 -> if(depth > 0 && random.nextInt(3) == 0) control("Return", Args.create())
             }
         }
     }
 
+    /** Every seed is independent, so they are spread over half of the available cores. */
+    private fun forEachSeed(count: Int, test: (Int) -> Unit) {
+        val pool = Executors.newFixedThreadPool(maxOf(1, Runtime.getRuntime().availableProcessors() / 2))
+        try {
+            val results = List(count) { seed -> pool.submit { test(seed) } }
+            try {
+                results.forEach { it.get() }
+            } catch(e: ExecutionException) {
+                throw e.cause ?: e
+            }
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
     @Test
     fun `random programs behave the same after optimizing`() {
-        repeat(1000) { seed ->
+        forEachSeed(1000) { seed ->
             val random = Random(seed)
             val before = ProgramGenerator(random).generate(random.nextInt(5, 80))
             val inlining = FunctionInlining(random.nextInt(0, 60))
@@ -688,12 +891,15 @@ class OptimizationsTest {
             val splitting = TemplateSplitting(maxLength)
 
             assertSameBehavior(before, optimize(before, CopyElision), "copy elision, seed $seed")
+            assertSameBehavior(before, optimize(before, ConditionSimplification), "conditions, seed $seed")
             assertSameBehavior(before, optimize(before, inlining), "inlining, seed $seed")
             val split = optimize(before, splitting)
             assertFits(split, maxLength, "seed $seed")
             assertSameBehavior(before, split, "splitting, seed $seed")
             assertSameBehavior(before, optimize(before, deadFunctions), "dead functions, seed $seed")
-            val all = optimize(before, CopyElision, inlining, CopyElision, deadFunctions, splitting)
+            val all = optimize(
+                before, ConditionSimplification, inlining, ConditionSimplification, deadFunctions, splitting
+            )
             assertFits(all, maxLength, "seed $seed")
             assertSameBehavior(before, all, "all, seed $seed")
         }

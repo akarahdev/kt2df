@@ -7,9 +7,9 @@ interface TemplateOptimization {
     companion object {
         /** @param entryPoints The names of functions that are called from outside of the templates. */
         fun pipeline(entryPoints: Set<String>): List<TemplateOptimization> = listOf(
-            CopyElision,
+            ConditionSimplification,
             FunctionInlining(maxInlineBlocks = 12),
-            CopyElision,
+            ConditionSimplification,
             DeadFunctionElimination(entryPoints),
             TemplateSplitting(maxLength = 300)
         )

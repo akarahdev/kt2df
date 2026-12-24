@@ -52,25 +52,25 @@ object CopyElision : TemplateOptimization {
     )
 
     override fun optimize(data: CodeData, templates: List<CodeData>): List<CodeData> =
-        optimize(data, Effects(templates))
+        listOf(optimize(data, Effects(templates)))
 
     override fun optimizeAll(templates: List<CodeData>): List<CodeData> {
         val effects = Effects(templates)
-        return templates.flatMap { optimize(it, effects) }
+        return templates.map { optimize(it, effects) }
     }
 
-    private fun optimize(data: CodeData, effects: Effects): List<CodeData> {
+    internal fun optimize(data: CodeData, effects: Effects): CodeData {
         var blocks = data.blocks
         do {
             var changed = false
             for(step in steps) {
-                val analysis = TemplateAnalysis.of(blocks, effects) ?: return listOf(CodeData(blocks))
+                val analysis = TemplateAnalysis.of(blocks, effects) ?: return CodeData(blocks)
                 val result = step(analysis) ?: continue
                 blocks = result
                 changed = true
             }
         } while(changed)
-        return listOf(CodeData(blocks))
+        return CodeData(blocks)
     }
 
     private fun removeUnreachable(analysis: TemplateAnalysis): List<TemplateElement>? {

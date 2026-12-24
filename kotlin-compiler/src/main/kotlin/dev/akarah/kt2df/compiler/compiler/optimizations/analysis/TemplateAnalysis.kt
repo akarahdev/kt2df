@@ -33,7 +33,7 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
         .filter { it.type == DfType.VARIABLE && !it.isOutput() }
         .mapTo(mutableSetOf()) { it.name }
 
-    val reads: List<Set<String>> = blocks.map { effects.reads(it) }
+    val reads: List<Set<String>> by lazy { blocks.map { effects.reads(it) } }
     val writes: List<Set<String>> = blocks.map { element ->
         val written = effects.writes(element)
         // Changing something that an alias could refer to might change the alias, and the other way around.
@@ -49,13 +49,13 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
     }
 
     /** For each element, the variables whose value before the element is still used at some point. */
-    val liveBefore: List<Set<String>> = computeLiveness()
+    val liveBefore: List<Set<String>> by lazy { computeLiveness() }
 
     fun liveAfter(idx: Int): Set<String> =
         flow.successors[idx].flatMapTo(mutableSetOf()) { liveBefore[it] }
 
     /** For each element, whether there might be an active selection before it. */
-    val selectionBefore: BooleanArray = computeSelection()
+    val selectionBefore: BooleanArray by lazy { computeSelection() }
 
     private fun computeLiveness(): List<Set<String>> {
         val overwrites = blocks.map { effects.overwrites(it) }

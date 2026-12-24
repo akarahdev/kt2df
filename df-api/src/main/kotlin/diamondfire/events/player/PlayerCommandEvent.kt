@@ -8,8 +8,6 @@ class PlayerCommandEvent {
     @NoExport
     private constructor()
 
-    val player: Player
-        get() = Player(gval("UUID", "Default"))
-    val command: String
-        get() = gval("Event Command", "Default")
+    fun player(): Player = Player(gval("UUID", "Default"))
+    fun command(): String = gval("Event Command", "Default")
 }

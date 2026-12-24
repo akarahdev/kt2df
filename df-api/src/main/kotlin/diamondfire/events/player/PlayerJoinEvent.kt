@@ -8,6 +8,6 @@ class PlayerJoinEvent {
     @NoExport
     private constructor()
 
-    val player: Player
-        get() = Player(gval("UUID", "Default"))
+
+    fun player(): Player = Player(gval("UUID", "Default"))
 }

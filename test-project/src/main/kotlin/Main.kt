@@ -7,7 +7,17 @@ import diamondfire.values.loc
 
 @EventHandler
 fun onJoin(event: PlayerJoinEvent) {
-    event.player.teleport(loc(20.0, 50.0, 20.0))
+    val p = event.player()
+    p.teleport(loc(20.0, 50.0, 20.0))
+
+    val x = 4
+    val y = ((x + 11) / 3) / 2
+    val z = ((y + 3) - 2)
+    if(x > (y + z)) {
+        p.sendMessage(Text("true"))
+    } else {
+        p.sendMessage(Text("false"))
+    }
 }
 
 @EventHandler
@@ -16,5 +26,5 @@ fun onCommand(event: PlayerCommandEvent) {
     list.append("hi")
     list.append("abc")
     list.append("meow")
-    event.player.sendMessage(Text(list))
+    event.player().sendMessage(Text(list))
 }
