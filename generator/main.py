@@ -330,6 +330,24 @@ class FuncParam:
 
 
 
+def in_chest_order(action: dict) -> list[dict]:
+    """
+    Slots are listed by id, which isn't always the order the chest needs them in. Their `index` isn't
+    always right either, so it is only used if it agrees with the arguments documented on the action's icon.
+    """
+    slots: list[dict] = action["slots"]
+    tags = [slot for slot in slots if slot["type"] == "tag"]
+    values = [slot for slot in slots if slot["type"] != "tag"]
+    if any("index" not in slot or "argument" not in slot for slot in values):
+        return slots
+
+    documented = [arg.get("type") for arg in action["icon"].get("arguments", [])]
+    by_index = sorted(values, key=lambda slot: slot["index"])
+    if [slot["argument"].get("type") for slot in by_index] == documented[:len(by_index)]:
+        return tags + by_index
+    return slots
+
+
 def main():
     action_dump = get_action_dump()
     actions = action_dump["actions"]
@@ -347,7 +365,7 @@ def main():
         if "legacyReplacement" in action:
             continue
 
-        raw_slots: list[dict] = action["slots"]
+        raw_slots: list[dict] = in_chest_order(action)
         real_slots = Slot.parse_slot_set(action, raw_slots)
 
 

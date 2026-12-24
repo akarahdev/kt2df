@@ -1894,11 +1894,11 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
-    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemCdGroup_svstsi") {
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemCdGroup_svsist") {
         setVar("SetItemCdGroup", args {
             singleton("0", params[0])
-            singleton("1", params[1])
-            singleton("2", params[2])
+            singleton("2", params[1])
+            singleton("1", params[2])
         })
     }
 
@@ -2008,14 +2008,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
-    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_AddItemAttribute_tttsvsnsi") {
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_AddItemAttribute_tttsvsisn") {
         setVar("AddItemAttribute", args {
             singleton("0", blockTag("Attribute", "Air drag modifier", params[0], 24))
             singleton("1", blockTag("Operation", "Add number", params[1], 25))
             singleton("2", blockTag("Active Equipment Slot", "Main hand", params[2], 26))
             singleton("3", params[3])
-            singleton("4", params[4])
-            singleton("5", params[5])
+            singleton("5", params[4])
+            singleton("4", params[5])
         })
     }
 
@@ -7517,30 +7517,30 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
-    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SpawnItem_tscslp1") {
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SpawnItem_tp1slsc") {
         gameAction("SpawnItem", args {
             singleton("0", blockTag("Apply Item Motion", "True", params[0], 26))
-            singleton("1", params[1])
+            plural("3", listOf(params[1]))
             singleton("2", params[2])
-            plural("3", listOf(params[3]))
+            singleton("1", params[3])
         })
     }
 
-    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SpawnItem_tscslp2p2") {
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SpawnItem_tp2p2slsc") {
         gameAction("SpawnItem", args {
             singleton("0", blockTag("Apply Item Motion", "True", params[0], 26))
-            singleton("1", params[1])
-            singleton("2", params[2])
-            plural("3", listOf(params[3], params[4]))
+            plural("3", listOf(params[1], params[2]))
+            singleton("2", params[3])
+            singleton("1", params[4])
         })
     }
 
-    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SpawnItem_tscslp3p3p3") {
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SpawnItem_tp3p3p3slsc") {
         gameAction("SpawnItem", args {
             singleton("0", blockTag("Apply Item Motion", "True", params[0], 26))
-            singleton("1", params[1])
-            singleton("2", params[2])
-            plural("3", listOf(params[3], params[4], params[5]))
+            plural("3", listOf(params[1], params[2], params[3]))
+            singleton("2", params[4])
+            singleton("1", params[5])
         })
     }
 

@@ -10,6 +10,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.OmittedItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
@@ -130,10 +131,23 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         val args = Args.create()
             .singleton("return", retVar)
 
+        val intrinsic = IntrinsicRegistry.lookup(owner.kotlinFqName.asString())
+            ?: IntrinsicRegistry.lookup(
+                owner.parent.kotlinFqName.asString() + "." + (owner.name.identifierOrNullIfSpecial ?: "")
+            )
+
+        val isCodeBlock = owner.kotlinFqName.asString().startsWith("diamondfire.intrinsics.codeblocks.")
+
         val varItems = mutableListOf<VarItem>()
         for([idx, element] in functionParameters.withIndex()) {
-            val value = ourParameters[idx] ?: functionParameters[idx].defaultValue!!
-            val varItem = value.accept(this, data)
+            val value = ourParameters[idx]
+            val varItem = when {
+                value != null -> value.accept(this, data)
+                // Optional arguments of a code block have to be left out, instead of passing their default.
+                // Other intrinsics, such as `loc`, have defaults that are actual values.
+                intrinsic != null && isCodeBlock -> OmittedItem
+                else -> element.defaultValue!!.accept(this, data)
+            }
             args.singleton(
                 functionParameters[idx].name.asString(),
                 varItem
@@ -141,21 +155,8 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
             varItems.add(varItem)
         }
 
-        val foundIntrinsic = IntrinsicRegistry.lookup(expression.symbol.owner.kotlinFqName.asString())
-        if(foundIntrinsic != null) {
-            val ctx = IntrinsicCtx(expression, data, varItems, retVar)
-            val overridden = foundIntrinsic(ctx)
-            return overridden ?: retVar
-        }
-
-        val foundIntrinsic2 = IntrinsicRegistry.lookup(
-            expression.symbol.owner.parent.kotlinFqName.asString() + "." +
-                    (expression.symbol.owner.name.identifierOrNullIfSpecial ?: "")
-        )
-        if(foundIntrinsic2 != null) {
-            val ctx = IntrinsicCtx(expression, data, varItems, retVar)
-            val overridden = foundIntrinsic2(ctx)
-            return overridden ?: retVar
+        if(intrinsic != null) {
+            return intrinsic(IntrinsicCtx(expression, data, varItems, retVar)) ?: retVar
         }
 
         if(owner.isOverridable) {

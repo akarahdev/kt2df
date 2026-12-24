@@ -10,9 +10,13 @@ interface Attribute {
 
     fun applyToPlayer(player: Player, value: Double)
     fun applyToEntity(entity: Entity, value: Double)
+    val dfId: String
 }
 
 internal class ScaleAttribute : Attribute {
+    override val dfId: String
+        get() = "Scale"
+
     override fun applyToPlayer(player: Player, value: Double) {
         player.select()
         PLAYER_ACTION_MiscAttribute_ttsn("Scale", "Direct", value)

@@ -1,10 +1,8 @@
 package diamondfire.values
 
-import diamondfire.intrinsicImplementation
-import diamondfire.intrinsics.annotations.NoExport
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemAmount_svsisn
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemType_svsist
-import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemType_svst
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE__AddItemAttribute__tttsvsisnst
 import diamondfire.intrinsics.codeblocks.phantom
 
 fun Item(material: String): Item {
@@ -16,6 +14,18 @@ fun Item(material: String): Item {
 abstract class Item {
     fun setCount(count: Int): Item {
         SET_VARIABLE_SetItemAmount_svsisn(this, this, count)
+        return this
+    }
+
+    fun addAttribute(attribute: Attribute, slot: EquipmentSlot, value: Double): Item {
+        SET_VARIABLE__AddItemAttribute__tttsvsisnst(
+            attribute.dfId,
+            "Add number",
+            slot.id,
+            this,
+            this,
+            value
+        )
         return this
     }
 }
