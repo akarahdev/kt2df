@@ -29,6 +29,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.values.LocationItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.PotionItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.SkippedItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.SoundItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.TextItem
@@ -96,7 +97,7 @@ internal fun VarItem.mapText(transform: (String) -> String): VarItem = when(this
     is TextItem -> copy(data = transform(data))
     is NumberItem -> copy(data = transform(data))
     is BlockTag -> copy(variable = variable?.mapText(transform) as VariableItem?)
-    is GameValueItem, is LocationItem, is ParameterItem, is PotionItem, is SoundItem, is VectorItem -> this
+    is GameValueItem, is LocationItem, is ParameterItem, is PotionItem, is SoundItem, is VectorItem, is SkippedItem -> this
 }
 
 /** Rebuilds these args, passing every item through [transform]. */

@@ -1,6 +1,7 @@
 package dev.akarah.kt2df.compiler.codetemplate.varitem.args
 
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.SkippedItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -52,6 +53,7 @@ class ArgsImpl(
                         idx++
                         count++
                     }
+                    is ArgsSlot.Singleton if slot.value is SkippedItem -> {}
                     is ArgsSlot.Singleton if slot.value !is BlockTag -> {
                         slots.add(ChestSlot(idx, slot.value))
                         idx++
@@ -81,6 +83,11 @@ class ArgsImpl(
 
     override fun keys(): Set<String> {
         return this.slots.keys
+    }
+
+    override fun skip(): Args {
+        slots["${slots.size}"] = ArgsSlot.Singleton(SkippedItem)
+        return this
     }
 
     override fun singleton(

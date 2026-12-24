@@ -22,6 +22,7 @@ sealed interface Args {
 
     fun keys(): Set<String>
 
+    fun skip(): Args
     fun singleton(item: VarItem): Args
     fun singleton(slot: String, item: VarItem): Args
     fun pluralListRef(slot: String, list: VarItem): Args

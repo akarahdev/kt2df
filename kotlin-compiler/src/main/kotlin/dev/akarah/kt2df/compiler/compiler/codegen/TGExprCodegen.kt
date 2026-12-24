@@ -10,6 +10,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.SkippedItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
@@ -130,8 +131,17 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         val args = Args.create()
             .singleton("return", retVar)
 
+
+        val fqFunctionName = expression.symbol.owner.kotlinFqName.asString()
+        val foundIntrinsic = IntrinsicRegistry.lookup(fqFunctionName)
+
         val varItems = mutableListOf<VarItem>()
         for([idx, element] in functionParameters.withIndex()) {
+            if(fqFunctionName.startsWith("diamondfire.intrinsics.codeblocks")
+                && ourParameters[idx] == null) {
+                varItems.add(SkippedItem)
+                continue
+            }
             val value = ourParameters[idx] ?: functionParameters[idx].defaultValue!!
             val varItem = value.accept(this, data)
             args.singleton(
@@ -141,7 +151,6 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
             varItems.add(varItem)
         }
 
-        val foundIntrinsic = IntrinsicRegistry.lookup(expression.symbol.owner.kotlinFqName.asString())
         if(foundIntrinsic != null) {
             val ctx = IntrinsicCtx(expression, data, varItems, retVar)
             val overridden = foundIntrinsic(ctx)
