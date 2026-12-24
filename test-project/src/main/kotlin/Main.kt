@@ -9,7 +9,11 @@ import diamondfire.values.loc
 @EventHandler
 fun onJoin(event: PlayerJoinEvent) {
     val p = event.player()
-    p.teleport(loc(20.0, 50.0, 20.0))
+    val l = loc()
+    l.x = 20.0
+    l.y = 51.0
+    l.z = 20.0
+    p.teleport(l)
     p.inventory().addItem(Item("diamond_sword").setCount(4))
 }
 
