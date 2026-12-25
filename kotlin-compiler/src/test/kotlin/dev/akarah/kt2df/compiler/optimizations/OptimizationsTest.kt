@@ -963,4 +963,23 @@ class OptimizationsTest {
             assertSameBehavior(before, all, "all, seed $seed")
         }
     }
+
+    /** There are always more variables in use than a function can take, so code has to be moved out of the middle. */
+    @Test
+    fun `random programs with many variables behave the same after splitting`() {
+        forEachSeed(300) { seed ->
+            val random = Random(seed)
+            val before = ProgramGenerator(random).generate(random.nextInt(50, 150)).map { data ->
+                if(data.name() != "main") data else template("main") {
+                    repeat(40) { set(localVar("v$it"), num(it)) }
+                    data.blocks.drop(1).forEach { emit(it) }
+                    repeat(40) { log(localVar("v$it")) }
+                }
+            }
+            val maxLength = random.nextInt(100, 200)
+            val after = optimize(before, TemplateSplitting(maxLength))
+            assertFits(after, maxLength, "seed $seed")
+            assertSameBehavior(before, after, "seed $seed")
+        }
+    }
 }

@@ -18,6 +18,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.PhantomItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
+import java.util.IdentityHashMap
 
 /** What a block does with a variable in one of its argument positions. */
 internal enum class Access {
@@ -126,6 +127,21 @@ internal class Effects(templates: List<CodeData>) {
             }
         } while(changed)
     }
+
+    /** What a single element does, regardless of where it is. */
+    inner class Facts(element: TemplateElement) {
+        val reads: Set<String> = reads(element)
+        val writes: Set<String> = writes(element)
+        val overwrites: Set<String> = overwrites(element)
+        val writesShared: Boolean = writesShared(element)
+        val lineVars: Set<String> =
+            element.arguments().filter { it.item.isLineVar() }.mapTo(mutableSetOf()) { (it.item as VariableItem).data }
+    }
+
+    /** Most elements stay the same between two analyses of a template, so these are only worked out once. */
+    private val facts = IdentityHashMap<TemplateElement, Facts>()
+
+    fun factsOf(element: TemplateElement): Facts = facts.getOrPut(element) { Facts(element) }
 
     fun access(element: TemplateElement, argument: Argument): Access {
         val index = argument.index ?: return Access.READ

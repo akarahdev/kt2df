@@ -94,16 +94,18 @@ object ConditionSimplification : TemplateOptimization {
      */
     private fun unrollSingleIteration(analysis: TemplateAnalysis): List<TemplateElement>? {
         val flow = analysis.flow
+        val replacements = Replacements(analysis.blocks)
         for([idx, element] in analysis.blocks.withIndex()) {
+            if(idx < replacements.end) continue
             if(element !is Repeat || element.action != "Forever") continue
             val close = flow.closeOf(idx)
             if(flow.reachable[close] || !flow.reachable[idx]) continue
             if((idx..close).any { flow.exits(it, idx, "Skip") }) continue
 
             val unrolled = removeStops(flow, idx, listOf(idx + 2..<close)) ?: continue
-            if(unrolled.size <= close + 1 - idx) return analysis.blocks.replace(idx, close + 1, unrolled)
+            if(unrolled.size <= close + 1 - idx) replacements.add(idx, close + 1, unrolled)
         }
-        return null
+        return replacements.apply()
     }
 
     /**
@@ -155,8 +157,10 @@ object ConditionSimplification : TemplateOptimization {
         val flow = analysis.flow
         val blocks = analysis.blocks
         val copies by lazy { analysis.copiesBefore() }
+        val replacements = Replacements(blocks)
 
         for([idx, element] in blocks.withIndex()) {
+            if(idx < replacements.end) continue
             if(!element.isIf() || !flow.reachable[idx]) continue
             val first = If(flow, idx)
             if(blocks.getOrNull(first.end) !is IfVariable) continue
@@ -181,14 +185,16 @@ object ConditionSimplification : TemplateOptimization {
                 first.branch(false) + continuation(afterElse, results[1])
             )
             // If the result is only known for one of the branches, code might have been duplicated.
-            if(threaded.size <= second.end - idx) return blocks.replace(idx, second.end, threaded)
+            if(threaded.size <= second.end - idx) replacements.add(idx, second.end, threaded)
         }
-        return null
+        return replacements.apply()
     }
 
     /** Turns `if(x) {} else { ... }` into `if(NOT x) { ... }`. */
     private fun invertEmptyBranch(analysis: TemplateAnalysis): List<TemplateElement>? {
+        val replacements = Replacements(analysis.blocks)
         for([idx, element] in analysis.blocks.withIndex()) {
+            if(idx < replacements.end) continue
             if(element !is IfVariable && element !is IfGame) continue
             val statement = If(analysis.flow, idx)
             if(!statement.thenRange.isEmpty() || statement.elseClose == null) continue
@@ -196,9 +202,9 @@ object ConditionSimplification : TemplateOptimization {
                 is IfVariable -> IfVariable(element.action, element.args, invert(element.attribute))
                 is IfGame -> IfGame(element.action, element.args, invert(element.attribute))
             }
-            return analysis.blocks.replace(idx, statement.end, ifElse(inverted, statement.branch(false), listOf()))
+            replacements.add(idx, statement.end, ifElse(inverted, statement.branch(false), listOf()))
         }
-        return null
+        return replacements.apply()
     }
 
     private fun invert(attribute: String?): String? = if(attribute == "NOT") null else "NOT"
@@ -280,6 +286,24 @@ object ConditionSimplification : TemplateOptimization {
         add(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
     }
 
-    private fun List<TemplateElement>.replace(start: Int, end: Int, replacement: List<TemplateElement>) =
-        subList(0, start) + replacement + subList(end, size)
+    /**
+     * Collects changes to separate statements, so that a single analysis can be used for all of them. None of
+     * the changes affect what the code does, so what is known about the code after them stays true.
+     */
+    private class Replacements(private val blocks: List<TemplateElement>) {
+        private val out = mutableListOf<TemplateElement>()
+
+        /** Where the last replaced statement ends. Anything before this can't be replaced again. */
+        var end = 0
+            private set
+
+        fun add(start: Int, end: Int, replacement: List<TemplateElement>) {
+            out.addAll(blocks.subList(this.end, start))
+            out.addAll(replacement)
+            this.end = end
+        }
+
+        /** Returns null if there are no changes. */
+        fun apply(): List<TemplateElement>? = if(end == 0) null else out + blocks.subList(end, blocks.size)
+    }
 }

@@ -45,9 +45,10 @@ object CopyElision : TemplateOptimization {
     private val steps: List<(TemplateAnalysis) -> List<TemplateElement>?> = listOf(
         ::removeUnreachable,
         ::removeTrailingReturn,
-        ::mergeVariables,
+        // Merging makes variables live for longer, so copies that can be removed without it should be gone first.
         ::forwardCopies,
         ::removeDeadStores,
+        ::mergeVariables,
         ::removeEmptyBranches
     )
 
@@ -86,19 +87,39 @@ object CopyElision : TemplateOptimization {
             element !is Control || element.action != "Return" || !analysis.flow.fallsThroughToEnd(idx + 1)
         }
 
-    /** For `a = b`, uses a single variable for both, if there is no point where both of their values matter. */
+    /**
+     * For `a = b`, uses a single variable for both, if there is no point where both of their values matter.
+     *
+     * Merging two variables has no effect on what is known about any others, so this merges as many
+     * pairs as possible at once, as long as they have no variables in common.
+     */
     private fun mergeVariables(analysis: TemplateAnalysis): List<TemplateElement>? {
+        val renames = mutableMapOf<String, VariableItem>()
+        val merged = mutableSetOf<String>()
         for(element in analysis.blocks) {
             val [target, value] = analysis.effects.copy(element) ?: continue
             if(!value.isLineVar() || value.data == target) continue
+            if(target in merged || value.data in merged) {
+                // This has to wait for the next analysis. Merging either one with something else before
+                // that could make it impossible.
+                merged.add(target)
+                merged.add(value.data)
+                continue
+            }
 
             // Prefer keeping the variable that has a proper name.
             val pairs = listOf(value.data to target, target to value.data).sortedBy { !it.first.startsWith("t-") }
             val [removed, kept] = pairs.find { canMerge(analysis, it.first, it.second) } ?: continue
-            return analysis.blocks.map { it.replaceLineVars(mapOf(removed to VariableItem(kept, VariableItem.Scope.LINE))) }
-                .keepIf { _, renamed -> !isSelfCopy(analysis.effects, renamed) }
+            renames[removed] = VariableItem(kept, VariableItem.Scope.LINE)
+            merged.add(removed)
+            merged.add(kept)
         }
-        return null
+        if(renames.isEmpty()) return null
+
+        val affected = renames.keys.flatMapTo(mutableSetOf()) { analysis.mentions[it].orEmpty() }
+        return analysis.blocks
+            .mapIndexed { idx, element -> if(idx in affected) element.replaceLineVars(renames) else element }
+            .filter { !isSelfCopy(analysis.effects, it) }
     }
 
     private fun canMerge(analysis: TemplateAnalysis, removed: String, kept: String): Boolean {
@@ -107,7 +128,7 @@ object CopyElision : TemplateOptimization {
         if(removed in parameters) return false
         if(kept in parameters && (kept !in analysis.references || removed in analysis.liveBefore[0])) return false
 
-        return analysis.blocks.indices.all { idx ->
+        return (analysis.mentions[removed].orEmpty() + analysis.mentions[kept].orEmpty()).all { idx ->
             // The function would see a single variable instead of two, or a parameter that others can change.
             val passed = analysis.effects.passedByReference(analysis.blocks[idx])
             if(removed in passed && (kept in passed || kept in analysis.aliases)) return@all false
@@ -119,7 +140,7 @@ object CopyElision : TemplateOptimization {
             val written = if(removed in writes) removed else kept
             val other = if(removed in writes) kept else removed
             val copied = analysis.effects.copy(analysis.blocks[idx])?.second
-            other !in analysis.liveAfter(idx) || copied != null && copied.isLineVar() && copied.data == other
+            !analysis.isLiveAfter(idx, other) || copied != null && copied.isLineVar() && copied.data == other
         }
     }
 
@@ -186,19 +207,21 @@ object CopyElision : TemplateOptimization {
     private fun removeDeadStores(analysis: TemplateAnalysis): List<TemplateElement>? =
         analysis.blocks.keepIf { idx, element ->
             val target = analysis.effects.pureTarget(element)
-            target == null || target in analysis.liveAfter(idx) && !isSelfCopy(analysis.effects, element)
+            target == null || analysis.isLiveAfter(idx, target) && !isSelfCopy(analysis.effects, element)
         }
 
     private fun removeEmptyBranches(analysis: TemplateAnalysis): List<TemplateElement>? {
         val blocks = analysis.blocks
-        val header = blocks.indices.find { idx ->
+        val headers = blocks.indices.filter { idx ->
             val open = blocks.getOrNull(idx + 1)
             open is Bracket && open.direction == Bracket.Direction.OPEN &&
                     analysis.flow.closeOf(idx) == idx + 2 &&
                     blocks[idx] !is Repeat &&
                     blocks.getOrNull(idx + 3) !is Else
-        } ?: return null
-        return blocks.subList(0, header) + blocks.subList(header + 3, blocks.size)
+        }
+        if(headers.isEmpty()) return null
+        val removed = headers.flatMapTo(mutableSetOf()) { it..it + 2 }
+        return blocks.filterIndexed { idx, _ -> idx !in removed }
     }
 
     /** Returns null if everything is kept. */

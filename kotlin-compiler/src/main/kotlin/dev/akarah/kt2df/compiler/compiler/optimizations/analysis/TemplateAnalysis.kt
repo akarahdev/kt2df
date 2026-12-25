@@ -9,6 +9,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.values.GameValueItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
+import java.util.BitSet
 
 /** Data flow facts about a single template. */
 internal class TemplateAnalysis private constructor(val flow: ControlFlow, val effects: Effects) {
@@ -33,51 +34,87 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
         .filter { it.type == DfType.VARIABLE && !it.isOutput() }
         .mapTo(mutableSetOf()) { it.name }
 
-    val reads: List<Set<String>> by lazy { blocks.map { effects.reads(it) } }
-    val writes: List<Set<String>> = blocks.map { element ->
-        val written = effects.writes(element)
+    private val facts: List<Effects.Facts> = blocks.map { effects.factsOf(it) }
+
+    val reads: List<Set<String>> by lazy { facts.map { it.reads } }
+    val writes: List<Set<String>> = facts.map { element ->
+        val written = element.writes
         // Changing something that an alias could refer to might change the alias, and the other way around.
-        if(effects.writesShared(element) || written.any { it in aliases }) written + aliases else written
+        if(element.writesShared || written.any { it in aliases }) written + aliases else written
     }
 
     /** Names of all line variables in this template. */
     val lineVars: Set<String> = buildSet {
         parameters.forEach { add(it.name) }
-        blocks.forEach { element ->
-            element.arguments().forEach { if(it.item.isLineVar()) add(it.item.data) }
+        facts.forEach { addAll(it.lineVars) }
+    }
+
+    /** For each line variable, the elements that use or change it in any way, in order. */
+    val mentions: Map<String, List<Int>> by lazy {
+        val out = mutableMapOf<String, MutableList<Int>>()
+        for(idx in blocks.indices) {
+            for(name in reads[idx] + writes[idx] + facts[idx].lineVars) out.getOrPut(name) { mutableListOf() }.add(idx)
         }
+        out
     }
 
     /** For each element, the variables whose value before the element is still used at some point. */
     val liveBefore: List<Set<String>> by lazy { computeLiveness() }
 
-    fun liveAfter(idx: Int): Set<String> =
-        flow.successors[idx].flatMapTo(mutableSetOf()) { liveBefore[it] }
+    /** Whether the value that a variable has after the element is still used at some point. */
+    fun isLiveAfter(idx: Int, name: String): Boolean = flow.successors[idx].any { name in liveBefore[it] }
 
     /** For each element, whether there might be an active selection before it. */
     val selectionBefore: BooleanArray by lazy { computeSelection() }
 
     private fun computeLiveness(): List<Set<String>> {
-        val overwrites = blocks.map { effects.overwrites(it) }
+        val names = mutableListOf<String>()
+        val indices = HashMap<String, Int>()
+        fun bitsOf(set: Set<String>) = BitSet().also { bits ->
+            for(name in set) bits.set(indices.getOrPut(name) { names.add(name); names.size - 1 })
+        }
+
         // The value of an alias could be used through its other name at any point.
-        val live = MutableList(flow.end + 1) { aliases }
-        live[flow.end] = references
+        val always = bitsOf(aliases)
+        val used = reads.map { read -> if(read.isEmpty()) always else bitsOf(read).also { it.or(always) } }
+        val overwrites = facts.map { if(it.overwrites.isEmpty()) null else bitsOf(it.overwrites) }
+        val live = Array(flow.end + 1) { always }
+        live[flow.end] = bitsOf(references)
 
         var changed = true
         while(changed) {
             changed = false
             for(idx in blocks.indices.reversed()) {
-                val after = flow.successors[idx].flatMapTo(mutableSetOf()) { live[it] }
-                after.removeAll(overwrites[idx])
-                after.addAll(reads[idx])
-                after.addAll(aliases)
+                val after = BitSet()
+                for(next in flow.successors[idx]) after.or(live[next])
+                overwrites[idx]?.let { after.andNot(it) }
+                after.or(used[idx])
                 if(after != live[idx]) {
                     live[idx] = after
                     changed = true
                 }
             }
         }
-        return live
+        return live.map { NameSet(it, names, indices) }
+    }
+
+    /** A set of variable names, which takes up a lot less space than a regular set when there is one per element. */
+    private class NameSet(
+        private val bits: BitSet,
+        private val names: List<String>,
+        private val indices: Map<String, Int>
+    ) : AbstractSet<String>() {
+        override val size: Int get() = bits.cardinality()
+
+        override fun contains(element: String): Boolean = indices[element]?.let { bits[it] } ?: false
+
+        override fun iterator(): Iterator<String> = iterator {
+            var idx = bits.nextSetBit(0)
+            while(idx >= 0) {
+                yield(names[idx])
+                idx = bits.nextSetBit(idx + 1)
+            }
+        }
     }
 
     private fun computeSelection(): BooleanArray {
@@ -112,7 +149,7 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
             changed = false
             for([idx, element] in blocks.withIndex()) {
                 val after = before[idx]?.toMutableMap() ?: continue
-                val writesShared = effects.writesShared(element)
+                val writesShared = facts[idx].writesShared
                 val writesAlias = writes[idx].any { it in aliases }
                 after.entries.removeIf { [name, value] ->
                     name in writes[idx] || when(value) {
@@ -129,7 +166,8 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
 
                 for(next in flow.successors[idx]) {
                     val known = before[next]
-                    val merged = known?.filter { after[it.key] == it.value } ?: after
+                    val merged = known?.filter { after[it.key] == it.value }
+                        ?: after.filterKeys { it in liveBefore[next] }
                     if(merged != known) {
                         before[next] = merged
                         changed = true

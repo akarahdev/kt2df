@@ -18,6 +18,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.EXIT_PREFIX
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.Effects
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.TemplateAnalysis
+import java.util.PriorityQueue
 import kotlin.math.abs
 
 /**
@@ -72,6 +73,13 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
         private var blocks = data.blocks
         private val extracted = mutableListOf<CodeData>()
         private var analysis = analyze()
+
+        /** The amount of control blocks before each element. */
+        private var controls = countControls()
+
+        private fun countControls() = IntArray(blocks.size + 1).also {
+            for([idx, element] in blocks.withIndex()) it[idx + 1] = it[idx] + if(element is Control) 1 else 0
+        }
 
         private val name = (blocks.first() as CodeBlock).let { it.data() ?: it.action() ?: "template" }
         private val takenNames = templates.mapNotNullTo(mutableSetOf()) { (it.blocks.firstOrNull() as? Function)?.data }
@@ -133,6 +141,25 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
             parameters.forEach { singleton(it.name, lineVar(it.name)) }
         })
 
+        /** For each element, the size of `parametersFor(it, blocks.size)`, found in a single pass from the end. */
+        private fun suffixParameterCounts(): IntArray {
+            val counts = IntArray(blocks.size)
+            val writes = mutableSetOf<String>()
+            val reads = mutableSetOf<String>()
+            val liveAtEnd = mutableSetOf<String>()
+            for(idx in blocks.indices.reversed()) {
+                writes.addAll(analysis.writes[idx])
+                reads.addAll(analysis.reads[idx])
+                if(blocks.size in analysis.flow.successors[idx]) liveAtEnd.addAll(analysis.liveBefore[blocks.size])
+                val live = analysis.liveBefore[idx]
+                fun isOutput(name: String) = name in writes && (name in live || name in liveAtEnd)
+                counts[idx] = liveAtEnd.count { it in writes && it !in live } +
+                        analysis.aliases.count { it in reads && !isOutput(it) } +
+                        live.count { it in writes || it in reads && it in analysis.lineVars && it !in analysis.aliases }
+            }
+            return counts
+        }
+
         // ---- cutting between top level statements ----
 
         /**
@@ -141,10 +168,11 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
          */
         private fun findCuts(allowSelections: Boolean): List<Int>? {
             val boundaries = analysis.flow.statementBoundaries(1, blocks.size)
+            val counts = suffixParameterCounts()
             val cuttable = boundaries.filter {
                 it == 1 || it == blocks.size ||
                         (allowSelections || !analysis.selectionBefore[it]) &&
-                        parametersFor(it, blocks.size).size <= MAX_PARAMETERS
+                        counts[it] <= MAX_PARAMETERS
             }
 
             var best = findCuts(cuttable, maxElements) ?: return null
@@ -199,7 +227,7 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
          * around the call, so if the code does that, the caller has to be told to do it instead.
          */
         private inner class Region(val start: Int, val end: Int) {
-            val exits: List<Int> = (start..<end).filter { idx ->
+            val exits: List<Int> = if(controls[start] == controls[end]) listOf() else (start..<end).filter { idx ->
                 val element = blocks[idx]
                 element is Control && when(element.action) {
                     "Return", "ReturnNTimes" -> true
@@ -207,7 +235,8 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
                     else -> false
                 }
             }
-            val exitActions: List<String> = exits.map { (blocks[it] as Control).action }.distinct()
+            val exitActions: List<String> =
+                if(exits.isEmpty()) listOf() else exits.map { (blocks[it] as Control).action }.distinct()
 
             val size = end - start
 
@@ -224,23 +253,58 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
             val parameterCount get() = parameters.size + if(exits.isEmpty()) 0 else 1
         }
 
-        /** Moves part of the code between [start] and [end] into a function, to get it closer to [target] elements. */
+        /** A region along with how good of a choice it is. The best one comes first. */
+        private inner class Candidate(
+            val region: Region,
+            val group: Int,
+            val cost: Int,
+            val imbalance: Int,
+            val order: Int
+        ) : Comparable<Candidate> {
+            override fun compareTo(other: Candidate): Int = when {
+                group != other.group -> group.compareTo(other.group)
+                cost != other.cost -> cost.compareTo(other.cost)
+                imbalance != other.imbalance -> imbalance.compareTo(other.imbalance)
+                else -> order.compareTo(other.order)
+            }
+        }
+
+        /**
+         * Moves parts of the code between [start] and [end] into functions, to get it closer to [target] elements.
+         *
+         * This moves multiple parts at once, since analyzing the template again after each one is slow. Every time,
+         * it only goes about half of the way, because there might be a better way to split what is left by then.
+         */
         private fun extractFrom(start: Int, end: Int, target: Int, allowSelections: Boolean = true): Boolean {
             val length = end - start
             val excess = length - target
-            val region = regionsIn(start, end)
-                .filter { it.saved > 0 && it.functionSize <= maxElements && "ReturnNTimes" !in it.exitActions }
-                .filter { allowSelections || !it.cutsSelection }
-                .sortedWith(
-                    compareBy<Region> { it.cutsSelection }
-                        // If moving one region is enough, split evenly. Otherwise, move as much as possible.
-                        .thenBy { it.saved < excess }
-                        .thenBy { if(it.saved < excess) -it.saved else it.exitActions.size }
-                        .thenBy { abs(length - 2 * it.size) }
-                )
-                .find { it.parameterCount <= MAX_PARAMETERS } ?: return false
+            // There are a lot of regions, and usually one of the first few can be used, so they aren't fully sorted.
+            val candidates = PriorityQueue<Candidate>()
+            for([order, region] in regionsIn(start, end).withIndex()) {
+                if(region.saved <= 0 || region.functionSize > maxElements || "ReturnNTimes" in region.exitActions) continue
+                if(!allowSelections && region.cutsSelection) continue
+                // If moving one region is enough, split evenly. Otherwise, move as much as possible.
+                val isEnough = region.saved >= excess
+                candidates.add(Candidate(
+                    region,
+                    group = (if(region.cutsSelection) 2 else 0) + (if(isEnough) 0 else 1),
+                    cost = if(isEnough) region.exitActions.size else -region.saved,
+                    imbalance = abs(length - 2 * region.size),
+                    order
+                ))
+            }
+            val chosen = mutableListOf<Region>()
+            var saved = 0
+            while(chosen.isEmpty() || 2 * saved < excess) {
+                val region = (candidates.poll() ?: break).region
+                if(chosen.any { region.start < it.end && it.start < region.end }) continue
+                if(region.parameterCount > MAX_PARAMETERS) continue
+                chosen.add(region)
+                saved += region.saved
+            }
+            if(chosen.isEmpty()) return false
 
-            extract(region)
+            extract(chosen)
             return true
         }
 
@@ -257,7 +321,8 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
             for([bodyStart, bodyEnd] in bodies) {
                 val boundaries = analysis.flow.statementBoundaries(bodyStart, bodyEnd)
                 for([idx, regionStart] in boundaries.withIndex()) {
-                    for(regionEnd in boundaries.drop(idx + 1)) {
+                    for(next in idx + 1..<boundaries.size) {
+                        val regionEnd = boundaries[next]
                         if(regionEnd - regionStart >= maxElements) break
                         yield(Region(regionStart, regionEnd))
                     }
@@ -265,7 +330,25 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
             }
         }
 
-        private fun extract(region: Region) {
+        /** Moves each of the regions into its own function. They must not overlap. */
+        private fun extract(regions: List<Region>) {
+            // Moving code doesn't change which variables the code around it needs, so the regions don't affect each other.
+            val calls = regions.sortedBy { it.start }.map { it to moveToFunction(it) }
+            blocks = buildList {
+                var position = 0
+                for([region, call] in calls) {
+                    addAll(blocks.subList(position, region.start))
+                    addAll(call)
+                    position = region.end
+                }
+                addAll(blocks.subList(position, blocks.size))
+            }
+            analysis = analyze()
+            controls = countControls()
+        }
+
+        /** Makes a function out of the region, and returns the code that takes its place. */
+        private fun moveToFunction(region: Region): List<TemplateElement> {
             val function = nextName()
             val exitVariable = lineVar("$EXIT_PREFIX$lastPart")
             val parameters = region.parameters +
@@ -289,8 +372,7 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
                 }
             }))
 
-            blocks = buildList {
-                addAll(blocks.subList(0, region.start))
+            return buildList {
                 add(callWith(function, parameters))
                 for([idx, action] in region.exitActions.withIndex()) {
                     add(IfVariable("=", args {
@@ -301,9 +383,7 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
                     add(Control(action, Args.create()))
                     add(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
                 }
-                addAll(blocks.subList(region.end, blocks.size))
             }
-            analysis = analyze()
         }
     }
 }
