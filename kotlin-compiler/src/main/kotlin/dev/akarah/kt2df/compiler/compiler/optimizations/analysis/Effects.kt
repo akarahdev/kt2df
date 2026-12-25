@@ -15,6 +15,7 @@ import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.PhantomItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
 
@@ -201,6 +202,20 @@ internal class Effects(templates: List<CodeData>) {
     /** Line variables that always have a new value after this element. */
     fun overwrites(element: TemplateElement): Set<String> = lineVars(element) { it == Access.WRITE }
 
+    /**
+     * Line variables that this element gives a value to without needing the previous one, as long as it can be
+     * trusted that the variable was not initialized before. Unlike with [overwrites], the block might also be
+     * able to use the previous value, or to leave the variable as it is.
+     */
+    fun initializes(element: TemplateElement): Set<String> {
+        val hasOutput = when(element) {
+            is SetVariable -> element.action in OPAQUE
+            is CodeBlock -> element.action() in ACTIONS_WITH_OUTPUT
+            is Bracket -> false
+        }
+        return if(hasOutput) lineVars(element) { it == Access.REFERENCE } else setOf()
+    }
+
     /** Line variables that might have a new value after this element. */
     fun writes(element: TemplateElement): Set<String> = lineVars(element) { it.writes }
 
@@ -227,6 +242,9 @@ internal class Effects(templates: List<CodeData>) {
         val target = element.arguments().find { it.index == 0 }?.item ?: return null
         return if(target.isLineVar()) target.data else null
     }
+
+    /** Whether this only says that a variable will be initialized later. */
+    fun isPhantom(element: TemplateElement): Boolean = copy(element)?.second is PhantomItem
 
     /** For `target = value`, the target and the value. */
     fun copy(element: TemplateElement): Pair<String, VarItem>? {

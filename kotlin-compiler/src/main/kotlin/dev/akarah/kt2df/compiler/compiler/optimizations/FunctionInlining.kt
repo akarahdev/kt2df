@@ -32,7 +32,7 @@ import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.replaceLineVars
  *
  * @param maxInlineBlocks The most template elements (blocks and brackets, not counting the function's
  * header) that a single call can be replaced with. This includes any calls inlined into the
- * function's own code.
+ * function's own code, but not any `a = phantom()`.
  */
 class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
     init {
@@ -119,8 +119,8 @@ class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
             if(name in bodies) return bodies[name]
 
             val original = functions[name]?.blocks ?: return null
-            val body = InlineBody.of(inlineCalls(original), effects)?.takeIf { it.blocks.size <= maxInlineBlocks }
-                ?: InlineBody.of(original, effects)?.takeIf { it.blocks.size <= maxInlineBlocks }
+            val body = InlineBody.of(inlineCalls(original), effects)?.takeIf { it.size <= maxInlineBlocks }
+                ?: InlineBody.of(original, effects)?.takeIf { it.size <= maxInlineBlocks }
             bodies[name] = body
             return body
         }
@@ -136,6 +136,9 @@ class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
     private class InlineBody(val analysis: TemplateAnalysis, val blocks: List<TemplateElement>) {
         /** Names used in text codes that aren't variables here, but could be in the function this is placed in. */
         val unknownNames: Set<String> = analysis.reads.flatMapTo(mutableSetOf()) { it } - analysis.lineVars
+
+        /** The amount of elements this adds, without the ones that [PhantomElimination] gets rid of. */
+        val size: Int = blocks.count { !analysis.effects.isPhantom(it) }
 
         /** Whether this could use a game variable in any way other than through a parameter. */
         fun mayUseShared(name: String): Boolean = name in unknownNames || blocks.any { element ->

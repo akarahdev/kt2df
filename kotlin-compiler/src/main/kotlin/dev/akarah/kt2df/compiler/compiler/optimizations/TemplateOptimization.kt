@@ -10,6 +10,7 @@ interface TemplateOptimization {
             ConditionSimplification,
             FunctionInlining(maxInlineBlocks = 12),
             ConditionSimplification,
+            PhantomElimination,
             DeadFunctionElimination(entryPoints),
             TemplateSplitting(maxLength = 300)
         )

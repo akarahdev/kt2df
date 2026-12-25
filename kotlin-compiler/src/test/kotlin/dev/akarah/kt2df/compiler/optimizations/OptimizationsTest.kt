@@ -13,6 +13,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.PhantomItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.compiler.codegen.CodegenCtx
@@ -23,6 +24,7 @@ import dev.akarah.kt2df.compiler.compiler.optimizations.ConditionSimplification
 import dev.akarah.kt2df.compiler.compiler.optimizations.CopyElision
 import dev.akarah.kt2df.compiler.compiler.optimizations.DeadFunctionElimination
 import dev.akarah.kt2df.compiler.compiler.optimizations.FunctionInlining
+import dev.akarah.kt2df.compiler.compiler.optimizations.PhantomElimination
 import dev.akarah.kt2df.compiler.compiler.optimizations.TemplateOptimization
 import dev.akarah.kt2df.compiler.compiler.optimizations.TemplateSplitting
 import java.util.concurrent.ExecutionException
@@ -600,6 +602,63 @@ class OptimizationsTest {
         assertTrue(after[0].blocks.none { it is CallFunction })
         assertSameBehavior(before, after)
         assertEquals(listOf("[a] 1", "2", "[c] 3", "4"), Interpreter(after, true).run("main"))
+    }
+
+    // ---- phantom values ----
+
+    /** `val out = phantom(); init(out); return out`, called twice from a loop. */
+    private fun phantomProgram(init: CodegenCtx.(VarItem) -> Unit) = listOf(
+        template("main") {
+            repeat("Multiple", args { singleton(num(2)) }) {
+                val out = tempVar()
+                callFunction("create", args { singleton("return", out); singleton("x", num(3)) })
+                log(out)
+            }
+        },
+        template("create", ret, param("x")) {
+            set(localVar("out"), PhantomItem)
+            init(localVar("out"))
+            set(returnVar(), localVar("out"))
+            control("Return", Args.create())
+        }
+    )
+
+    @Test
+    fun `functions with phantom values and trailing returns are inlined`() {
+        val before = phantomProgram { out -> setVar("+", args { singleton(out); plural(localVar("x"), num(1)) }) }
+        val inlined = optimize(before, FunctionInlining(3))
+        assertTrue(inlined[0].blocks.none { it is CallFunction })
+        assertSameBehavior(before, inlined)
+
+        val after = optimize(before, *TemplateOptimization.pipeline(setOf("main")).toTypedArray())
+        assertEquals(listOf("main"), after.map { it.name() })
+        assertTrue("phantom" !in after[0].blocks.json().toString())
+        assertSameBehavior(before, after)
+    }
+
+    @Test
+    fun `phantom values are removed if a block initializes them by reference`() {
+        val before = phantomProgram { out -> playerAction("GetItemCooldown", args { singleton(out); singleton(str("stone")) }) }
+        val after = optimize(before, *TemplateOptimization.pipeline(setOf("main")).toTypedArray())
+        assertEquals(listOf("main"), after.map { it.name() })
+        // The function, the loop with its brackets, and the two actions.
+        assertEquals(6, after[0].blocks.size)
+        assertTrue("phantom" !in after[0].blocks.json().toString())
+    }
+
+    @Test
+    fun `phantom values that are used do not keep values from previous iterations`() {
+        val inits = listOf<CodegenCtx.(VarItem) -> Unit>(
+            { out -> setVar("+", args { singleton(out); plural(out, localVar("x")) }) },
+            { out -> setVar("+=", args { singleton(out); plural(localVar("x")) }) }
+        )
+        for(init in inits) {
+            val before = phantomProgram(init)
+            val after = optimize(before, *TemplateOptimization.pipeline(setOf("main")).toTypedArray())
+            assertEquals(listOf("main"), after.map { it.name() })
+            assertSameBehavior(before, after)
+            assertEquals(listOf("3", "3"), Interpreter(after, true).run("main"))
+        }
     }
 
     // ---- dead function elimination ----

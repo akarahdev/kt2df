@@ -19,6 +19,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.GameValueItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.LocationItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.PhantomItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
@@ -205,6 +206,7 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
             val name = text(item.data, line)
             (if(item.scope == VariableItem.Scope.LINE) line[name] else shared[name])?.value ?: 0.0
         }
+        is PhantomItem -> 0.0
         // Anything that could change the value also changes this.
         is GameValueItem -> "${item.type}(${item.target}, $selection, ${output.size})"
         else -> error("Unsupported item $item")
