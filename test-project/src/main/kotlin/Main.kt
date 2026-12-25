@@ -9,14 +9,24 @@ import diamondfire.values.loc
 
 @EventHandler
 fun onJoin(event: PlayerJoinEvent) {
+    var tmp = 10
     val p = event.player()
-    val l = loc()
-    l.x = 20.0
-    l.y = 51.0
-    l.z = 20.0
-    p.teleport(l)
-    p.inventory().addItem(Item("diamond_sword").setCount(4))
-    p.setAttribute(Attribute.SCALE, 10.0)
+    p.sendMessage(Text(-tmp))
+    p.sendMessage(Text(tmp == tmp))
+    p.sendMessage(Text(tmp != tmp))
+    p.sendMessage(Text(tmp === tmp))
+    p.sendMessage(Text(tmp--))
+    p.sendMessage(Text(!true))
+    p.sendMessage(Text(null ?: tmp))
+    p.sendMessage(Text(tmp.toString()))
+    p.sendMessage(Text(tmp.toDouble()))
+    p.sendMessage(Text("a" + tmp))
+    p.sendMessage(Text("a".length))
+    for(idx in 1..5) {
+
+    }
+
+    p.sendMessage(Text(tmp is Int))
 }
 
 @EventHandler

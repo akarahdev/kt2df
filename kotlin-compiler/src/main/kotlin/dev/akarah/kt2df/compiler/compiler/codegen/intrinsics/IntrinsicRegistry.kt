@@ -13,6 +13,7 @@ object IntrinsicRegistry {
         this.values()
 
         this.generatedIntrinsics()
+        this.blocks()
     }
 
     fun register(id: String, func: IntrinsicCtx.() -> Unit) {

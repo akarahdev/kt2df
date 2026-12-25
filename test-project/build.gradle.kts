@@ -6,6 +6,10 @@ plugins {
 
 kotlin {
     jvmToolchain(26)
+
+    compilerOptions {
+        freeCompilerArgs.add("-Xsuppress-missing-builtins-error")
+    }
 }
 
 application {

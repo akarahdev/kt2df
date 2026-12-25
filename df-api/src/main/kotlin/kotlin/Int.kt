@@ -6,3 +6,8 @@ import diamondfire.intrinsics.annotations.ExportAs
 fun Int.rangeTo(to: Int): IntRange {
     return IntRange(this, to)
 }
+
+public infix fun Int.until(to: Int): IntRange {
+    if (to <= Int.MIN_VALUE) return IntRange.EMPTY
+    return this .. (to - 1).toInt()
+}

@@ -48,6 +48,22 @@ fun IntrinsicRegistry.arithmetic() {
         register("$clazz.inc") {
             setVar("+", args { singleton(returnIn); plural(params[0], num(1)); })
         }
+        register("$clazz.dec") {
+            setVar("-", args { singleton(returnIn); plural(params[0], num(1)); })
+        }
+        register("$clazz.unaryMinus") {
+            setVar("*", args { singleton(returnIn); plural(params[0], num(-1)); })
+        }
+        register("$clazz.toString") {
+            setVar("String", args { singleton(returnIn); plural(params[0]); })
+        }
+        register("$clazz.toInt") {
+            setVar("RoundNumber", args {
+                singleton(blockTag("Round Mode", "Nearest"))
+                singleton(returnIn)
+            })
+        }
+        register("$clazz.toDouble") {}
     }
 
 

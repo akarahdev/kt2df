@@ -1,0 +1,22 @@
+package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics
+
+import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
+import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
+import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicRegistry
+
+fun IntrinsicRegistry.blocks() {
+    register("diamondfire.intrinsics.codeblocks.BRACKET_Open_Norm") {
+        emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.NORMAL))
+    }
+    register("diamondfire.intrinsics.codeblocks.BRACKET_Close_Norm") {
+        emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
+    }
+    register("diamondfire.intrinsics.codeblocks.BRACKET_Repeat_Norm") {
+        emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.REPEAT))
+    }
+    register("diamondfire.intrinsics.codeblocks.BRACKET_Repeat_Norm") {
+        emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.REPEAT))
+    }
+    register("diamondfire.intrinsics.codeblocks.phantom") {}
+}
