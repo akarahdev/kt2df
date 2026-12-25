@@ -30,7 +30,7 @@ class Player(val name: String) : Selection, Audience {
         return PlayerInventory(this.name)
     }
 
-    fun setAttribute(attribute: Attribute, value: Double) {
+    fun setAttribute(attribute: PlayerAttribute, value: Double) {
         attribute.applyToPlayer(this, value)
     }
 

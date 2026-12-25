@@ -11,7 +11,7 @@ class Entity(val name: String) : Selection {
         deselect()
     }
 
-    fun setAttribute(attribute: Attribute, value: Double) {
+    fun setAttribute(attribute: EntityAttribute, value: Double) {
         attribute.applyToEntity(this, value)
     }
 
