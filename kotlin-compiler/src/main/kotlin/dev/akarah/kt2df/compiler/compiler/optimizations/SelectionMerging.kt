@@ -5,8 +5,10 @@ import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
 import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
 import dev.akarah.kt2df.compiler.codetemplate.block.Control
 import dev.akarah.kt2df.compiler.codetemplate.block.Else
+import dev.akarah.kt2df.compiler.codetemplate.block.EntityAction
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
 import dev.akarah.kt2df.compiler.codetemplate.block.IfVariable
+import dev.akarah.kt2df.compiler.codetemplate.block.PlayerAction
 import dev.akarah.kt2df.compiler.codetemplate.block.Repeat
 import dev.akarah.kt2df.compiler.codetemplate.block.SelectObject
 import dev.akarah.kt2df.compiler.codetemplate.block.SetVariable
@@ -35,6 +37,10 @@ import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.mapText
  *
  * Only code that does the same thing with any selection can be in between. This also removes resets that are
  * followed by another selection, or by the end of the thread.
+ *
+ * Actions and Set Variable don't run while the selection is empty, such as when the player is offline. Unless it's
+ * certain that this can't happen, the code in between may only set variables that aren't needed once the selection
+ * is over.
  */
 object SelectionMerging : TemplateOptimization {
     /** Selections that replace the previous one, and always find the same targets within a tick. */
@@ -132,6 +138,7 @@ object SelectionMerging : TemplateOptimization {
                     element is SelectObject && element.action == "Reset" -> if(reset == null) reset = idx else return null
                     element is SelectObject -> {
                         if(!selectsSame(first, selection, idx, element)) return null
+                        if(reset != null && !isNeverEmpty(first) && !canSkip(reset + 1, idx)) return null
                         return setOfNotNull(reset, idx)
                     }
                     reset == null -> if(!(idx..<next).all { keepsSelection(it) }) return null
@@ -149,13 +156,51 @@ object SelectionMerging : TemplateOptimization {
                 val element = blocks[idx]
                 if(element is SelectObject) {
                     val replaces = element.action == "Reset" || element.action in STABLE_SELECTIONS && hasNeutralItems(element)
-                    return if(replaces) setOf(reset) else null
+                    // The code in between might be needed by the next selection.
+                    return if(replaces && (idx == reset + 1 || isNeverEmptyBefore(reset))) setOf(reset) else null
                 }
                 val next = flow.statementEnd(idx)
                 if(!canCross(idx, next, mayReturn = endsThread)) return null
                 idx = next
             }
-            return if(endsThread && flow.fallsThroughToEnd(idx)) setOf(reset) else null
+            val isLast = idx == reset + 1 || isNeverEmptyBefore(reset)
+            return if(endsThread && flow.fallsThroughToEnd(idx) && isLast) setOf(reset) else null
+        }
+
+        // ---- empty selections ----
+
+        /** Whether this always finds someone. */
+        private fun isNeverEmpty(selection: Int): Boolean = !analysis.couldBeEmpty[selection + 1]
+
+        /** The last element before [idx] that could change the selection, if it always runs right before it. */
+        private fun lastChange(idx: Int): Int? {
+            val change = (idx - 1 downTo 1).firstOrNull { !keepsSelection(it) } ?: return null
+            return change.takeIf {
+                idx < flow.scopeEnd(it) && flow.enclosingRepeat[it] == flow.enclosingRepeat[idx]
+            }
+        }
+
+        /** Whether the selection that is active before [idx] is known, and can't be empty. */
+        private fun isNeverEmptyBefore(idx: Int): Boolean {
+            val selection = lastChange(idx) ?: return false
+            return blocks[selection].let { it is SelectObject && it.action != "Reset" } && isNeverEmpty(selection)
+        }
+
+        /** Whether it makes no difference if this code runs, in case the code using the next selection doesn't either. */
+        private fun canSkip(start: Int, selection: Int): Boolean {
+            if(start == selection) return true
+            val targets = (start..<selection).map { analysis.effects.pureTarget(blocks[it]) ?: return false }
+            var end = selection + 1
+            while(end < flow.end && !isClosing(end) && blocks[end] !is SelectObject) end = flow.statementEnd(end)
+            if(blocks.getOrNull(end) !is SelectObject) return false
+            return targets.all { target ->
+                target !in analysis.aliases && target !in analysis.liveBefore[end] && (selection..<end).all { idx ->
+                    val element = blocks[idx]
+                    // These might not need a target, and leaving early would skip the end of the selection.
+                    element !is Control && (target !in analysis.reads[idx] ||
+                            element is SetVariable || element is PlayerAction || element is EntityAction)
+                }
+            }
         }
 
         private fun isClosing(idx: Int): Boolean =
@@ -207,7 +252,9 @@ object SelectionMerging : TemplateOptimization {
             }
             item.isLineVar() -> {
                 val written = analysis.mentions[item.data].orEmpty().filter { item.data in analysis.writes[it] }
-                val definition = written.singleOrNull()?.takeIf { it < idx && idx < flow.scopeEnd(it) }
+                val definition = written.singleOrNull()?.takeIf {
+                    it < idx && idx < flow.scopeEnd(it) && !analysis.couldBeEmpty[it]
+                }
                 val source = definition?.let { analysis.effects.copy(blocks[it])?.second }
                 val isParameter = analysis.parameters.any { it.name == item.data }
                 val resolved = if(source == null || isParameter) null else resolve(source, definition)

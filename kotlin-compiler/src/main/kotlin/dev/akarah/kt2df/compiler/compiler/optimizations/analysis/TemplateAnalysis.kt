@@ -61,6 +61,22 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
     /** For each element, the variables whose value before the element is still used at some point. */
     val liveBefore: List<Set<String>> by lazy { computeLiveness() }
 
+    /** The same as [liveBefore], but only for the values that are needed if nobody is selected at this point. */
+    private lateinit var liveIfEmpty: List<Set<String>>
+
+    /** For each element, whether it could be skipped because nobody is selected, if it's one that needs a target. */
+    val couldBeEmpty: BooleanArray by lazy { effects.selections.couldBeEmpty(flow) }
+
+    /** For each element, the variables that always have a new value after it. */
+    fun overwrites(idx: Int): Set<String> = if(couldBeEmpty[idx]) setOf() else facts[idx].overwrites
+
+    /** Whether a variable needs to keep its value if the element is skipped. */
+    fun isLiveIfSkipped(idx: Int, name: String): Boolean {
+        if(!couldBeEmpty[idx]) return false
+        liveBefore
+        return flow.successors[idx].any { name in liveIfEmpty[it] }
+    }
+
     /** Whether the value that a variable has after the element is still used at some point. */
     fun isLiveAfter(idx: Int, name: String): Boolean = flow.successors[idx].any { name in liveBefore[it] }
 
@@ -78,22 +94,42 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
         val always = bitsOf(aliases)
         val used = reads.map { read -> if(read.isEmpty()) always else bitsOf(read).also { it.or(always) } }
         val overwrites = facts.map { if(it.overwrites.isEmpty()) null else bitsOf(it.overwrites) }
+        val changesSelection = BooleanArray(flow.end) { effects.selections.changesSelection(blocks[it]) }
+
+        // Values that are needed if someone is selected or nothing is, and values that are needed if nobody is.
+        // Elements that need a target don't use or change anything in the second case.
         val live = Array(flow.end + 1) { always }
+        val liveEmpty = Array(flow.end + 1) { always }
         live[flow.end] = bitsOf(references)
+        liveEmpty[flow.end] = live[flow.end]
 
         var changed = true
         while(changed) {
             changed = false
             for(idx in blocks.indices.reversed()) {
                 val after = BitSet()
-                for(next in flow.successors[idx]) after.or(live[next])
+                val afterEmpty = BitSet()
+                for(next in flow.successors[idx]) {
+                    after.or(live[next])
+                    if(couldBeEmpty[next]) afterEmpty.or(liveEmpty[next])
+                }
+                if(changesSelection[idx]) {
+                    after.or(afterEmpty)
+                    afterEmpty.or(after)
+                }
                 overwrites[idx]?.let { after.andNot(it) }
                 after.or(used[idx])
-                if(after != live[idx]) {
+                if(!blocks[idx].needsTarget()) afterEmpty.or(used[idx])
+                if(after != live[idx] || afterEmpty != liveEmpty[idx]) {
                     live[idx] = after
+                    liveEmpty[idx] = afterEmpty
                     changed = true
                 }
             }
+        }
+        liveIfEmpty = liveEmpty.map { NameSet(it, names, indices) }
+        for(idx in live.indices) {
+            if(couldBeEmpty[idx]) live[idx] = (live[idx].clone() as BitSet).also { it.or(liveEmpty[idx]) }
         }
         return live.map { NameSet(it, names, indices) }
     }
@@ -137,45 +173,71 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
     }
 
     /**
+     * The assignments `name = item` that hold at some point.
+     *
+     * @property certain The ones that always do.
+     * @property ifTargeted The ones that do unless nobody is selected, which includes the certain ones.
+     */
+    private class Copies(val certain: Map<String, VarItem>, val ifTargeted: Map<String, VarItem>)
+
+    /**
      * For each element, the assignments `name = item` that still hold right before it, no matter
      * how it was reached. Null for elements that can't be reached.
+     *
+     * @param forElements Whether to include assignments that could have been skipped because nobody was selected,
+     * in case the element would be skipped as well.
      */
-    fun copiesBefore(): List<Map<String, VarItem>?> {
-        val before = MutableList<Map<String, VarItem>?>(flow.end + 1) { null }
-        before[0] = mapOf()
+    fun copiesBefore(forElements: Boolean = false): List<Map<String, VarItem>?> {
+        val before = MutableList<Copies?>(flow.end + 1) { null }
+        before[0] = Copies(mapOf(), mapOf())
 
         var changed = true
         while(changed) {
             changed = false
             for([idx, element] in blocks.withIndex()) {
-                val after = before[idx]?.toMutableMap() ?: continue
-                val writesShared = facts[idx].writesShared
-                val writesAlias = writes[idx].any { it in aliases }
-                after.entries.removeIf { [name, value] ->
-                    name in writes[idx] || when(value) {
-                        is VariableItem -> if(value.isLineVar()) value.data in writes[idx] else writesShared || writesAlias
-                        // Anything that does more than setting variables could change these.
-                        is GameValueItem -> writesShared
-                        else -> false
-                    }
-                }
+                val current = before[idx] ?: continue
+                val certain = current.certain.toMutableMap()
+                val ifTargeted = current.ifTargeted.toMutableMap()
+                removeChanged(idx, certain)
+                removeChanged(idx, ifTargeted)
                 effects.copy(element)?.let { [name, value] ->
                     val isStable = value !is VariableItem || !value.isLineVar() || value.data != name
-                    if(isStable && value.isForwardable()) after[name] = value
+                    if(isStable && value.isForwardable()) {
+                        ifTargeted[name] = value
+                        if(!couldBeEmpty[idx]) certain[name] = value
+                    }
                 }
+                val after = Copies(certain, if(effects.selections.changesSelection(element)) certain else ifTargeted)
 
                 for(next in flow.successors[idx]) {
                     val known = before[next]
-                    val merged = known?.filter { after[it.key] == it.value }
-                        ?: after.filterKeys { it in liveBefore[next] }
-                    if(merged != known) {
+                    fun merge(known: Map<String, VarItem>?, after: Map<String, VarItem>) =
+                        known?.filter { after[it.key] == it.value } ?: after.filterKeys { it in liveBefore[next] }
+                    val merged = Copies(merge(known?.certain, after.certain), merge(known?.ifTargeted, after.ifTargeted))
+                    if(merged.certain != known?.certain || merged.ifTargeted != known.ifTargeted) {
                         before[next] = merged
                         changed = true
                     }
                 }
             }
         }
-        return before
+        return before.mapIndexed { idx, copies ->
+            if(forElements && idx < flow.end && blocks[idx].needsTarget()) copies?.ifTargeted else copies?.certain
+        }
+    }
+
+    /** Removes the assignments that might not hold anymore after an element. */
+    private fun removeChanged(idx: Int, copies: MutableMap<String, VarItem>) {
+        val writesShared = facts[idx].writesShared
+        val writesAlias = writes[idx].any { it in aliases }
+        copies.entries.removeIf { [name, value] ->
+            name in writes[idx] || when(value) {
+                is VariableItem -> if(value.isLineVar()) value.data in writes[idx] else writesShared || writesAlias
+                // Anything that does more than setting variables could change these.
+                is GameValueItem -> writesShared
+                else -> false
+            }
+        }
     }
 
     companion object {

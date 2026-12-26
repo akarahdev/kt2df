@@ -140,7 +140,8 @@ object CopyElision : TemplateOptimization {
             val written = if(removed in writes) removed else kept
             val other = if(removed in writes) kept else removed
             val copied = analysis.effects.copy(analysis.blocks[idx])?.second
-            !analysis.isLiveAfter(idx, other) || copied != null && copied.isLineVar() && copied.data == other
+            !analysis.isLiveAfter(idx, other) ||
+                    copied != null && copied.isLineVar() && copied.data == other && !analysis.isLiveIfSkipped(idx, written)
         }
     }
 
@@ -151,7 +152,7 @@ object CopyElision : TemplateOptimization {
 
     /** After `a = b`, reads `b` directly instead of `a` for as long as neither of them changes. */
     private fun forwardCopies(analysis: TemplateAnalysis): List<TemplateElement>? {
-        val copiesBefore = analysis.copiesBefore()
+        val copiesBefore = analysis.copiesBefore(forElements = true)
         var changed = false
 
         val out = analysis.blocks.mapIndexed { idx, element ->

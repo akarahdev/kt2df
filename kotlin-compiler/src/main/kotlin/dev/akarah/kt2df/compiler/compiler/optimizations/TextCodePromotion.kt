@@ -27,6 +27,7 @@ import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.isWhile
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.map
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.mapText
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.mapTextReferences
+import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.needsTarget
 
 /**
  * Moves the work of Set Variable blocks into text codes, so that
@@ -139,6 +140,12 @@ class TextCodePromotion(
         }
         if(uses.isEmpty() || uses.size > MAX_USES || !areOnlyUses(analysis, start, target, uses)) return null
 
+        // The value wouldn't have changed if nobody is selected, so it can only be used by what is skipped as well.
+        if(analysis.couldBeEmpty[start]) {
+            if(uses.any { !blocks[it].needsTarget() }) return null
+            if((start..uses.last()).any { analysis.effects.selections.changesSelection(blocks[it]) }) return null
+        }
+
         val inputs = analysis.reads[start]
         fun changesInputs(idx: Int) = analysis.writes[idx].any { it in inputs }
         if((start + 1..<uses.last()).any { changesInputs(it) }) return null
@@ -158,7 +165,7 @@ class TextCodePromotion(
             val idx = queue.removeLast()
             if(target !in analysis.liveBefore[idx] || !seen.add(idx)) continue
             if(idx == analysis.flow.end || idx !in uses && target in analysis.reads[idx]) return false
-            if(target in analysis.effects.overwrites(analysis.blocks[idx])) continue
+            if(target in analysis.overwrites(idx)) continue
             analysis.flow.successors[idx].forEach { queue.add(it) }
         }
         return true

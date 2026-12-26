@@ -27,7 +27,7 @@ import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.replaceLineVars
  * Replaces calls to small functions with a copy of the function's code. The function itself is
  * kept, since it may still be called from elsewhere.
  *
- * Functions share their selection with their caller, so selections need no special handling.
+ * Functions share their selection with their caller, so selections only matter for passing arguments.
  *
  * Objects are passed to their methods by reference, so the method's code uses the caller's variable
  * directly. Other arguments are copied into new variables, so this should be followed by [CopyElision].
@@ -153,6 +153,8 @@ class FunctionInlining(
                 if(name !in renames) renames[name] = names.next()
             }
             if(copies.size + code.size > maxSize) return null
+            // Arguments are always passed, but setting a variable is skipped if nobody is selected.
+            if(caller.couldBeEmpty[idx] && copies.any { !effects.isPhantom(it) }) return null
             return copies + code.map { it.replaceLineVars(renames) }
         }
 

@@ -43,7 +43,7 @@ object PhantomElimination : TemplateOptimization {
             }
             if(name in analysis.effects.initializes(analysis.blocks[idx])) continue
             if(name in analysis.reads[idx]) return true
-            if(name in analysis.effects.overwrites(analysis.blocks[idx])) continue
+            if(name in analysis.overwrites(idx)) continue
             flow.successors[idx].forEach { queue.add(it) }
         }
         return false

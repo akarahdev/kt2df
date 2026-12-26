@@ -263,6 +263,9 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
 
             val cutsSelection = analysis.selectionBefore[start] || analysis.selectionBefore[end]
 
+            /** The function couldn't tell its caller about an exit if setting the variable for it is skipped. */
+            val losesExit = exits.isNotEmpty() && (analysis.couldBeEmpty[start] || exits.any { analysis.couldBeEmpty[it] })
+
             val parameters by lazy { parametersFor(start, end) }
 
             val parameterCount get() = parameters.size + if(exits.isEmpty()) 0 else 1
@@ -302,7 +305,7 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
                 val isEnough = region.saved >= excess
                 candidates.add(Candidate(
                     region,
-                    group = (if(region.cutsSelection) 2 else 0) + (if(isEnough) 0 else 1),
+                    group = (if(region.losesExit) 4 else 0) + (if(region.cutsSelection) 2 else 0) + (if(isEnough) 0 else 1),
                     cost = if(isEnough) region.exitActions.size else -region.saved,
                     imbalance = abs(length - 2 * region.size),
                     order

@@ -33,7 +33,11 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
  * @param aliasReferences Whether reference parameters share their storage with the caller's variable,
  * instead of being copied back once the function returns. Optimized code should work with either.
  */
-class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolean, private val maxSteps: Int = 200_000) {
+class Interpreter(
+    templates: List<CodeData>,
+    private val aliasReferences: Boolean,
+    private val maxSteps: Int = 200_000
+) {
     class OutOfSteps : RuntimeException()
 
     private class Cell(var value: Any = 0.0)
@@ -81,6 +85,12 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
         var idx = start
         while(idx < end) {
             if(++steps > maxSteps) throw OutOfSteps()
+            val current = blocks[idx]
+            // These are the only things that don't run while the selection is empty.
+            if(selection == OFFLINE && (current is PlayerAction || current is SetVariable)) {
+                idx++
+                continue
+            }
             when(val block = blocks[idx]) {
                 is IfVariable -> {
                     val close = close(blocks, idx + 1)
@@ -329,7 +339,10 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
     private fun numberOf(text: String, line: MutableMap<String, Cell>): Double =
         if(codeEnd(text, 0) == text.length) code(text, line) as? Double ?: 0.0 else text(text, line).toDouble()
 
-    private companion object {
-        val CODES = listOf("var", "entry", "index", "math")
+    companion object {
+        /** Selecting a player with this name results in an empty selection. */
+        const val OFFLINE = "offline"
+
+        private val CODES = listOf("var", "entry", "index", "math")
     }
 }

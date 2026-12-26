@@ -114,7 +114,8 @@ object VirtualCallResolution : TemplateOptimization {
                 for([idx, element] in analysis.blocks.withIndex()) {
                     val known = before[idx] ?: continue
                     val after = known.filterTo(mutableMapOf()) { it.key !in analysis.writes[idx] || keepsClass(element, it.key) }
-                    newClass(element, known, fields)?.let { after[it.first] = it.second }
+                    // It would still have its old class if this is skipped because nobody is selected.
+                    if(!analysis.couldBeEmpty[idx]) newClass(element, known, fields)?.let { after[it.first] = it.second }
                     for(next in analysis.flow.successors[idx]) {
                         val merged = before[next]?.filter { after[it.key] == it.value } ?: after
                         if(merged != before[next]) {

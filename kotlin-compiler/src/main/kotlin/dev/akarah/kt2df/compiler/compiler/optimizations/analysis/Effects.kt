@@ -90,7 +90,7 @@ private val ACTIONS_WITH_OUTPUT = setOf(
 )
 
 /** Works out which variables blocks read and write. [templates] is used to look up the parameters of functions. */
-internal class Effects(templates: List<CodeData>) {
+internal class Effects(private val templates: List<CodeData>) {
     private class Signature(val name: String, val blocks: List<TemplateElement>) {
         val parameters: List<ParameterItem> = (blocks.first() as Function).args
 
@@ -148,6 +148,8 @@ internal class Effects(templates: List<CodeData>) {
     private val facts = IdentityHashMap<TemplateElement, Facts>()
 
     fun factsOf(element: TemplateElement): Facts = facts.getOrPut(element) { Facts(element) }
+
+    val selections: Selections by lazy { Selections(templates, this) }
 
     fun access(element: TemplateElement, argument: Argument): Access {
         val index = argument.index ?: return Access.READ

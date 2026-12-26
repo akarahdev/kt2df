@@ -6,6 +6,7 @@ import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
 import dev.akarah.kt2df.compiler.codetemplate.block.GameEvent
 import dev.akarah.kt2df.compiler.codetemplate.block.PlayerAction
+import dev.akarah.kt2df.compiler.codetemplate.block.PlayerEvent
 import dev.akarah.kt2df.compiler.codetemplate.block.Process
 import dev.akarah.kt2df.compiler.codetemplate.block.Repeat
 import dev.akarah.kt2df.compiler.codetemplate.block.SelectObject
@@ -34,6 +35,7 @@ import dev.akarah.kt2df.compiler.compiler.optimizations.TemplateOptimization
 import dev.akarah.kt2df.compiler.compiler.optimizations.SelectionMerging
 import dev.akarah.kt2df.compiler.compiler.optimizations.TemplateSplitting
 import dev.akarah.kt2df.compiler.compiler.optimizations.TextCodePromotion
+import dev.akarah.kt2df.compiler.compiler.optimizations.UntilStable
 import dev.akarah.kt2df.compiler.compiler.optimizations.VirtualCallResolution
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
@@ -606,8 +608,9 @@ class OptimizationsTest {
             log(num(4))
         }
         val before = listOf(main, send, select, deselect)
-        val after = optimize(before, CopyElision, FunctionInlining(12), CopyElision)
-        assertTrue(after[0].blocks.none { it is CallFunction })
+        val after = optimize(before, CopyElision, UntilStable(FunctionInlining(12), CopyElision))
+        // The last call to send is made while b is selected. Its arguments would be lost if b is offline.
+        assertEquals(listOf("send"), after[0].blocks.filterIsInstance<CallFunction>().map { it.data })
         assertSameBehavior(before, after)
         assertEquals(listOf("[a] 1", "2", "[c] 3", "4"), Interpreter(after, true).run("main"))
     }
@@ -1186,9 +1189,12 @@ class OptimizationsTest {
         assertSameBehavior(before.toList(), after)
     }
 
+    private fun event(body: CodegenCtx.() -> Unit) =
+        CodeData(listOf(PlayerEvent("main")) + CodegenCtx().also(body).blocks)
+
     @Test
     fun `actions on the same player share a selection`() {
-        assertMerged(2, template("main") {
+        assertMerged(2, event {
             set(lineVar("p"), gameValue("UUID"))
             logTo(gameValue("UUID"), num(1))
             binary("+", lineVar("t"), num(1), num(1))
@@ -1204,17 +1210,56 @@ class OptimizationsTest {
             log(num(4))
         })
         // Functions that only set variables don't care about the selection.
-        assertMerged(2, template("main") {
-            logTo(str("a"), num(1))
+        assertMerged(2, event {
+            logTo(gameValue("UUID"), num(1))
             callFunction("init", args { singleton("return", lineVar("t")) })
-            logTo(str("a"), lineVar("t"))
+            logTo(gameValue("UUID"), lineVar("t"))
             log(num(4))
         }, template("init", ret) { set(returnVar(), num(5)) })
     }
 
     @Test
+    fun `code does not move into a selection that could be empty`() {
+        for(name in listOf("a", Interpreter.OFFLINE)) {
+            // Nothing else needs the message.
+            assertMerged(2, template("main") {
+                logTo(str(name), num(1))
+                set(lineVar("t"), num(2))
+                logTo(str(name), lineVar("t"))
+                log(num(3))
+            })
+            assertMerged(4, template("main") {
+                logTo(str(name), num(1))
+                setVar("+=", args { singleton(gameVar("score")); singleton(num(1)) })
+                logTo(str(name), num(2))
+                log(num(3))
+            })
+            assertMerged(4, template("main") {
+                logTo(str(name), num(1))
+                set(lineVar("t"), num(2))
+                logTo(str(name), lineVar("t"))
+                log(lineVar("t"))
+            })
+            // Another player can be selected right away, but not if they need something from in between.
+            assertMerged(3, template("main") { logTo(str(name), num(1)); logTo(str("b"), num(2)); log(num(3)) })
+            assertMerged(4, template("main") {
+                logTo(str(name), num(1))
+                set(lineVar("t"), num(2))
+                logTo(str("b"), lineVar("t"))
+                log(num(3))
+            })
+        }
+        assertMerged(2, event {
+            logTo(gameValue("UUID"), num(1))
+            setVar("+=", args { singleton(gameVar("score")); singleton(num(1)) })
+            logTo(gameValue("UUID"), num(2))
+            log(num(3))
+        })
+    }
+
+    @Test
     fun `selections are kept if merging them would change something`() {
-        fun assertKept(expected: Int = 4, between: CodegenCtx.() -> Unit) = assertMerged(expected, template("main") {
+        fun assertKept(between: CodegenCtx.() -> Unit) = assertMerged(4, template("main") {
             set(lineVar("p"), str("a"))
             set(lineVar("q"), gameVar("g"))
             logTo(lineVar("q"), num(1))
@@ -1224,8 +1269,7 @@ class OptimizationsTest {
         }, template("send", ret) { log(num(9)) })
 
         assertKept { log(num(0)) }
-        // The reset in between still isn't needed, but both of the selections are.
-        assertKept(3) { set(lineVar("q"), str("b")) }
+        assertKept { set(lineVar("q"), str("b")) }
         assertKept { set(lineVar("t"), gameValue("Location", "Selection")); setVar("=", args { singleton(gameVar("x")); singleton(lineVar("t")) }) }
         assertKept { callFunction("send", args { singleton("return", lineVar("t")) }) }
         // The caller would be left with the selection.
@@ -1247,12 +1291,39 @@ class OptimizationsTest {
     }
 
     @Test
+    fun `variables keep their value if nobody is selected`() {
+        fun program(select: CodegenCtx.() -> Unit, deselect: CodegenCtx.() -> Unit, vararg functions: CodeData) =
+            listOf(template("main") {
+                set(lineVar("found"), num(0))
+                select()
+                set(lineVar("found"), num(1))
+                deselect()
+                ifVar("=", args { singleton(lineVar("found")); singleton(num(1)) }) { log(str("online")) }
+                elseBlock { log(str("offline")) }
+            }) + functions
+
+        for([name, expected] in listOf("a" to "online", Interpreter.OFFLINE to "offline")) {
+            fun CodegenCtx.call(name: String) = callFunction(name, args { singleton("return", lineVar("_")) })
+            val direct = program({ select(str(name)) }, { deselect() })
+            // Functions can change the selection of their caller.
+            val nested = program(
+                { call("select") }, { call("deselect") },
+                template("select", ret) { select(str(name)) }, template("deselect", ret) { deselect() }
+            )
+            for(before in listOf(direct, nested)) {
+                val after = optimize(before, *TemplateOptimization.pipeline(setOf("main")).toTypedArray())
+                assertEquals(listOf(expected), Interpreter(after, false).run("main"))
+                assertSameBehavior(before, after)
+            }
+        }
+    }
+
+    @Test
     fun `resets that do not matter are removed`() {
         // Another player is selected right after.
-        assertMerged(3, template("main") { logTo(str("a"), num(1)); logTo(str("b"), num(2)); log(num(3)) })
+        assertMerged(3, event { logTo(gameValue("UUID"), num(1)); logTo(str("b"), num(2)); log(num(3)) })
         val body: CodegenCtx.() -> Unit = { logTo(str("a"), num(1)) }
-        val event = CodeData(listOf(GameEvent("main")) + CodegenCtx().also(body).blocks)
-        assertMerged(1, event)
+        assertMerged(1, event(body))
         // The caller could still do something without a selection.
         assertMerged(2, template("main", body = body))
     }
@@ -1368,7 +1439,7 @@ class OptimizationsTest {
 
     // ---- random programs ----
 
-    private inner class ProgramGenerator(private val random: Random, private val selections: Boolean = false) {
+    private inner class ProgramGenerator(private val random: Random, private val selections: Boolean = false, private val offline: Boolean = false) {
         fun generate(size: Int): List<CodeData> {
             val functions = mutableListOf<CodeData>()
             for(idx in 0..3) {
@@ -1412,7 +1483,8 @@ class OptimizationsTest {
 
         private fun CodegenCtx.statement(callable: Int, depth: Int, inLoop: Boolean) {
             if(selections && random.nextInt(2) == 0) {
-                select(listOf(str("a"), gameValue("UUID"), lineVar("t-1"), lineVar("local-a")).random(random))
+                val name = str(if(offline) Interpreter.OFFLINE else "a")
+                select(listOf(name, gameValue("UUID"), lineVar("t-1"), lineVar("local-a")).random(random))
                 if(depth < 4 && random.nextInt(4) == 0) statements(1, callable, depth + 1, inLoop) else log(value())
                 if(random.nextInt(8) > 0) deselect()
                 return
@@ -1679,18 +1751,23 @@ class OptimizationsTest {
     fun `random programs behave the same after merging selections`() {
         var removed = 0
         // This stays on a single thread, and skips programs that run for long, to go easy on the machine.
-        for(seed in 0..<300) {
+        for(seed in 0..<400) {
             val random = Random(seed)
-            val before = ProgramGenerator(random, selections = true).generate(random.nextInt(5, 30))
+            val offline = seed % 2 == 0
+            val generated = ProgramGenerator(random, selections = true, offline).generate(random.nextInt(5, 30))
+            val before = generated.map { data ->
+                if(data.name() == "main" && seed % 4 < 2) CodeData(listOf(PlayerEvent("main")) + data.blocks.drop(1)) else data
+            }
             try { Interpreter(before, false, maxSteps = 20_000).run("main") } catch(_: Interpreter.OutOfSteps) { continue }
 
             val after = optimize(before, SelectionMerging)
             assertSameBehavior(before, after, "merging, seed $seed")
             assertSameBehavior(before, optimize(before, TextCodePromotion(convertArithmetic = true)), "text codes, seed $seed")
-            if(seed % 3 == 0) {
-                val pipeline = optimize(before, *TemplateOptimization.pipeline(setOf("main")).toTypedArray())
-                assertSameBehavior(before, pipeline, "pipeline, seed $seed")
-            }
+            assertSameBehavior(before, optimize(before, CopyElision), "copy elision, seed $seed")
+            assertSameBehavior(before, optimize(before, ConditionSimplification), "conditions, seed $seed")
+            assertSameBehavior(before, optimize(before, FunctionInlining(60)), "inlining, seed $seed")
+            val pipeline = optimize(before, *TemplateOptimization.pipeline(setOf("main")).toTypedArray())
+            assertSameBehavior(before, pipeline, "pipeline, seed $seed")
             removed += before.sumOf { it.blocks.size } - after.sumOf { it.blocks.size }
         }
         println("Selection blocks removed: $removed")
