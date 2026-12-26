@@ -5,6 +5,7 @@ import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
 import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
 import dev.akarah.kt2df.compiler.codetemplate.block.Control
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
+import dev.akarah.kt2df.compiler.codetemplate.block.IfVariable
 import dev.akarah.kt2df.compiler.codetemplate.block.Repeat
 import dev.akarah.kt2df.compiler.codetemplate.block.SetVariable
 import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
@@ -14,6 +15,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
+import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.ControlFlow
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.Effects
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.TemplateAnalysis
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.arguments
@@ -33,8 +35,13 @@ import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.replaceLineVars
  * @param maxInlineBlocks The most template elements (blocks and brackets, not counting the function's
  * header) that a single call can be replaced with. This includes any calls inlined into the
  * function's own code, but not any `a = phantom()`.
+ * @param maxTemplateBlocks Calls are kept if inlining them would make a template longer than this. Calls inside
+ * of loops are inlined first, since they run the most.
  */
-class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
+class FunctionInlining(
+    val maxInlineBlocks: Int,
+    val maxTemplateBlocks: Int = Int.MAX_VALUE
+) : TemplateOptimization {
     init {
         require(maxInlineBlocks >= 0) { "maxInlineBlocks must not be negative, was $maxInlineBlocks" }
     }
@@ -67,22 +74,56 @@ class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
             try {
                 val analysis = TemplateAnalysis.of(blocks, effects) ?: return blocks
                 val names = NameAllocator(analysis.lineVars + analysis.reads.flatten())
-                return blocks.flatMap { element ->
-                    if(element is CallFunction) {
-                        inline(element, analysis, names) ?: listOf(element)
-                    } else listOf(element)
+                val inlined = mutableMapOf<Int, List<TemplateElement>>()
+                var size = blocks.size
+                for(idx in callsByPriority(analysis)) {
+                    val replacement = inline(idx, analysis, names, maxTemplateBlocks - size + 1) ?: continue
+                    inlined[idx] = replacement
+                    size += replacement.size - 1
                 }
+                if(inlined.isEmpty()) return blocks
+                return blocks.flatMapIndexed { idx, element -> inlined[idx] ?: listOf(element) }
             } finally {
                 if(name != null) active.remove(name)
             }
         }
 
+        /** The calls that could be inlined, starting with the ones in the most loops, and then the shortest ones. */
+        private fun callsByPriority(analysis: TemplateAnalysis): List<Int> {
+            val flow = analysis.flow
+            return analysis.blocks.indices
+                .filter { idx ->
+                    val call = analysis.blocks[idx]
+                    call is CallFunction && bodyOf(call.data) != null && !runsOnce(flow, idx)
+                }
+                .sortedWith(compareBy(
+                    { idx -> -generateSequence(flow.enclosingRepeat[idx]) { flow.enclosingRepeat[it] }.takeWhile { it != -1 }.count() },
+                    { idx -> bodyOf((analysis.blocks[idx] as CallFunction).data)!!.size }
+                ))
+        }
+
+        /** Whether this is the call that creates a singleton. There is no point in making a template longer for it. */
+        private fun runsOnce(flow: ControlFlow, idx: Int): Boolean {
+            val guard = flow.blocks.getOrNull(idx - 3)
+            return guard is IfVariable && guard.action == "VarExists" && guard.attribute == "NOT" &&
+                    flow.blocks[idx - 2] is Bracket
+        }
+
         private fun inline(
-            call: CallFunction,
+            idx: Int,
             caller: TemplateAnalysis,
-            names: NameAllocator
+            names: NameAllocator,
+            maxSize: Int
         ): List<TemplateElement>? {
+            val call = caller.blocks[idx] as CallFunction
             val body = bodyOf(call.data) ?: return null
+            val code = when {
+                !caller.flow.fallsThroughToEnd(idx + 1) -> body.blocks
+                // Nothing is left to do after the call, so the function can end the caller as well.
+                caller.blocks.first() is Function -> body.tailBlocks
+                // Events and processes have nothing to return to.
+                else -> body.tailBlocks.map { if(it is Control && it.action == "Return") Control("End", Args.create()) else it }
+            } ?: return null
             if(body.unknownNames.any { it in caller.lineVars }) return null
 
             val arguments = call.args.keys().map { slot ->
@@ -111,7 +152,8 @@ class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
             for(name in body.analysis.lineVars) {
                 if(name !in renames) renames[name] = names.next()
             }
-            return copies + body.blocks.map { it.replaceLineVars(renames) }
+            if(copies.size + code.size > maxSize) return null
+            return copies + code.map { it.replaceLineVars(renames) }
         }
 
         private fun bodyOf(name: String): InlineBody? {
@@ -132,16 +174,25 @@ class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
         fun next(): VariableItem = VariableItem("t-${++last}", VariableItem.Scope.LINE)
     }
 
-    /** The code of a function without its header, changed so that it can be placed in the middle of other code. */
-    private class InlineBody(val analysis: TemplateAnalysis, val blocks: List<TemplateElement>) {
+    /**
+     * The code of a function without its header.
+     *
+     * @param blocks The code, changed so that it can be placed in the middle of other code. Null if that isn't possible.
+     * @param tailBlocks The code, for use in places where the caller ends right after it.
+     */
+    private class InlineBody(
+        val analysis: TemplateAnalysis,
+        val blocks: List<TemplateElement>?,
+        val tailBlocks: List<TemplateElement>
+    ) {
         /** Names used in text codes that aren't variables here, but could be in the function this is placed in. */
         val unknownNames: Set<String> = analysis.reads.flatMapTo(mutableSetOf()) { it } - analysis.lineVars
 
         /** The amount of elements this adds, without the ones that [PhantomElimination] gets rid of. */
-        val size: Int = blocks.count { !analysis.effects.isPhantom(it) }
+        val size: Int = (blocks ?: tailBlocks).count { !analysis.effects.isPhantom(it) }
 
         /** Whether this could use a game variable in any way other than through a parameter. */
-        fun mayUseShared(name: String): Boolean = name in unknownNames || blocks.any { element ->
+        fun mayUseShared(name: String): Boolean = name in unknownNames || tailBlocks.any { element ->
             element is CallFunction || element.arguments().any {
                 it.item is VariableItem && !it.item.isLineVar() && (it.item.data == name || '%' in it.item.data)
             }
@@ -160,7 +211,12 @@ class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
                 // could have a value left over from a previous iteration of a loop around the call.
                 if((analysis.liveBefore[0] - analysis.parameters.map { it.name }.toSet()).isNotEmpty()) return null
 
-                return InlineBody(analysis, lowerReturns(analysis) ?: return null)
+                if(function.any { it is Control && it.action == "ReturnNTimes" }) return null
+                val tail = function.filterIndexed { idx, element ->
+                    element !is Function &&
+                            (element !is Control || element.action != "Return" || !analysis.flow.fallsThroughToEnd(idx + 1))
+                }
+                return InlineBody(analysis, lowerReturns(analysis), tail)
             }
 
             /**
@@ -176,7 +232,6 @@ class FunctionInlining(val maxInlineBlocks: Int) : TemplateOptimization {
                     when {
                         element is Function -> listOf()
                         element !is Control -> listOf(element)
-                        element.action == "ReturnNTimes" -> return null
                         element.action != "Return" -> listOf(element)
                         flow.fallsThroughToEnd(idx + 1) -> listOf()
                         repeat == -1 -> {

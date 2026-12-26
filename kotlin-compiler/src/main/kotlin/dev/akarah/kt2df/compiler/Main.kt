@@ -34,11 +34,6 @@ fun main(args: Array<String>) {
 
     var datas = storageFiles.flatMap { it.templates }.toMutableList()
 
-    val entrypoints1 = entrypointMap.values.flatten().toSet()
-    for (opt in TemplateOptimization.pipeline(entrypoints1)) {
-        datas = opt.optimizeAll(datas).toMutableList()
-    }
-
     val eventFunctions = storageFiles.map { it.eventFunctions }
     for(fileEventFunctions in eventFunctions) {
         for((key, value) in fileEventFunctions) {
@@ -62,6 +57,12 @@ fun main(args: Array<String>) {
             datas.add(CodeData(blocks))
         }
     }
+
+    val entrypoints1 = entrypointMap.values.flatten().toSet()
+    for (opt in TemplateOptimization.pipeline(entrypoints1)) {
+        datas = opt.optimizeAll(datas).toMutableList()
+    }
+
 
     val coreTemplates: List<CodeTemplate> = datas.map { CodeTemplate("kt2df", "1", 1, it) }
 

@@ -62,14 +62,30 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
         }
     }
 
-    override fun optimize(data: CodeData, templates: List<CodeData>): List<CodeData> {
+    override fun optimize(data: CodeData, templates: List<CodeData>): List<CodeData> =
+        optimize(data, templates, functionNames(templates))
+
+    override fun optimizeAll(templates: List<CodeData>): List<CodeData> {
+        // Several templates can have the same name, such as ones for the same event.
+        val takenNames = functionNames(templates)
+        return templates.flatMap { optimize(it, templates, takenNames) }
+    }
+
+    private fun functionNames(templates: List<CodeData>): MutableSet<String> =
+        templates.mapNotNullTo(mutableSetOf()) { (it.blocks.firstOrNull() as? Function)?.data }
+
+    private fun optimize(data: CodeData, templates: List<CodeData>, takenNames: MutableSet<String>): List<CodeData> {
         if(data.blocks.size <= maxElements) return listOf(data)
-        val result = Splitter(data, templates).split()
+        val result = Splitter(data, templates, takenNames).split()
         check(result.all { it.blocks.size <= maxElements }) { "Split template is still longer than $maxLength" }
         return result
     }
 
-    private inner class Splitter(data: CodeData, private val templates: List<CodeData>) {
+    private inner class Splitter(
+        data: CodeData,
+        private val templates: List<CodeData>,
+        private val takenNames: MutableSet<String>
+    ) {
         private var blocks = data.blocks
         private val extracted = mutableListOf<CodeData>()
         private var analysis = analyze()
@@ -82,7 +98,6 @@ class TemplateSplitting(val maxLength: Int) : TemplateOptimization {
         }
 
         private val name = (blocks.first() as CodeBlock).let { it.data() ?: it.action() ?: "template" }
-        private val takenNames = templates.mapNotNullTo(mutableSetOf()) { (it.blocks.firstOrNull() as? Function)?.data }
         private var lastPart = 1
 
         fun split(): List<CodeData> {

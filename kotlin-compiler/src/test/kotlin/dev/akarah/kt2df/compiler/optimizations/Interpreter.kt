@@ -3,6 +3,7 @@ package dev.akarah.kt2df.compiler.optimizations
 import dev.akarah.kt2df.compiler.codetemplate.CodeData
 import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
 import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
+import dev.akarah.kt2df.compiler.codetemplate.block.CodeBlock
 import dev.akarah.kt2df.compiler.codetemplate.block.Control
 import dev.akarah.kt2df.compiler.codetemplate.block.Else
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
@@ -36,18 +37,24 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
     class OutOfSteps : RuntimeException()
 
     private class Cell(var value: Any = 0.0)
+    private class ThreadEnd : RuntimeException()
     private enum class Exit { STOP, SKIP, RETURN }
 
-    private val functions = templates.associateBy { (it.blocks.first() as Function).data }
+    private val functions = templates.associateBy { data ->
+        data.blocks.first().let { (it as? Function)?.data ?: (it as CodeBlock).action()!! }
+    }
     private val shared = sortedMapOf<String, Cell>()
     private val output = mutableListOf<String>()
-    private var steps = 0
+
+    /** The amount of blocks that were run, along with the iterations of loops. */
+    var steps = 0
+        private set
 
     /** Functions share this with their caller. */
     private var selection: String? = null
 
     fun run(function: String): List<String> {
-        call(function, listOf(), mutableMapOf())
+        try { call(function, listOf(), mutableMapOf()) } catch(_: ThreadEnd) {}
         // Passing a variable by reference creates it, which can't be told apart from an unset one by its value.
         return output + shared.filter { it.value.value != 0.0 }.map { "${it.key} = ${it.value.value}" }
     }
@@ -55,7 +62,7 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
     private fun call(name: String, args: List<VarItem>, caller: MutableMap<String, Cell>) {
         val blocks = functions[name]?.blocks ?: return
         val line = mutableMapOf<String, Cell>()
-        val parameters = (blocks.first() as Function).args
+        val parameters = (blocks.first() as? Function)?.args.orEmpty()
         check(parameters.size == args.size) { "Wrong number of arguments for $name" }
 
         for([parameter, arg] in parameters.zip(args)) {
@@ -90,6 +97,33 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
                 }
                 is Repeat -> {
                     val close = close(blocks, idx + 1)
+                    if(block.action == " Range ") {
+                        val items = items(block.args)
+                        val [start, end] = items.drop(1).map { number(it, line) }
+                        val step = items.getOrNull(3)?.let { number(it, line) } ?: 1.0
+                        check(step > 0.0) { "Unsupported step $step" }
+                        var value = start
+                        while(value <= end) {
+                            if(++steps > maxSteps) throw OutOfSteps()
+                            cell(items[0], line).value = value
+                            val exit = execute(blocks, idx + 2, close, line)
+                            if(exit == Exit.RETURN) return exit
+                            if(exit == Exit.STOP) break
+                            value += step
+                        }
+                        idx = close + 1
+                        continue
+                    }
+                    if(block.action == "While") {
+                        while(test(IfVariable(block.subAction!!, block.args, block.attribute), line)) {
+                            if(++steps > maxSteps) throw OutOfSteps()
+                            val exit = execute(blocks, idx + 2, close, line)
+                            if(exit == Exit.RETURN) return exit
+                            if(exit == Exit.STOP) break
+                        }
+                        idx = close + 1
+                        continue
+                    }
                     val count = if(block.action == "Forever") Double.MAX_VALUE else number(items(block.args).single(), line)
                     var iteration = 0
                     while(iteration++ < count) {
@@ -102,6 +136,7 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
                     continue
                 }
                 is Control -> return when(block.action) {
+                    "End" -> throw ThreadEnd()
                     "Return" -> Exit.RETURN
                     "StopRepeat" -> Exit.STOP
                     "Skip" -> Exit.SKIP
@@ -146,10 +181,10 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
         target.value = when(block.action) {
             "=" -> evaluate(values.single(), line)
             "+=" -> (target.value as? Double ?: 0.0) + if(values.isEmpty()) 1.0 else numbers().sum()
-            "+" -> numbers().sum()
-            "-" -> numbers().reduce { a, b -> a - b }
-            "x" -> numbers().reduce { a, b -> a * b }
-            "/" -> numbers().reduce { a, b -> if(b == 0.0) 0.0 else a / b }
+            "+" -> numbers().reduce { a, b -> calculate('+', a, b) }
+            "-" -> numbers().reduce { a, b -> calculate('-', a, b) }
+            "x" -> numbers().reduce { a, b -> calculate('*', a, b) }
+            "/" -> numbers().reduce { a, b -> calculate('/', a, b) }
             "%" -> numbers().reduce { a, b -> if(b == 0.0) 0.0 else a % b }
             "String" -> values.joinToString("") { show(evaluate(it, line)) }
             "CreateDict" -> mapOf<String, Any>()
@@ -163,6 +198,8 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
                 val coords = show(evaluate(values.single(), line)).removeSurrounding("loc(", ")").split(", ")
                 coords.getOrNull(listOf("X", "Y", "Z", "Pitch", "Yaw").indexOf(tag.option))?.toDoubleOrNull() ?: 0.0
             }
+            "GetListValue" ->
+                (evaluate(values[0], line) as? List<*>)?.getOrNull(number(values[1], line).toInt() - 1) ?: 0.0
             "CreateList" -> values.map { evaluate(it, line) }
             "AppendValue" -> (target.value as? List<*> ?: listOf<Any>()) + values.map { evaluate(it, line) }
             else -> error("Unsupported set variable ${block.action}")
@@ -199,7 +236,7 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
     }
 
     private fun evaluate(item: VarItem, line: MutableMap<String, Cell>): Any = when(item) {
-        is NumberItem -> text(item.data, line).toDouble()
+        is NumberItem -> numberOf(item.data, line)
         is StringItem -> text(item.data, line)
         is LocationItem -> listOf(item.x, item.y, item.z, item.pitch, item.yaw).joinToString(prefix = "loc(", postfix = ")")
         is VariableItem -> {
@@ -207,7 +244,9 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
             (if(item.scope == VariableItem.Scope.LINE) line[name] else shared[name])?.value ?: 0.0
         }
         is PhantomItem -> 0.0
-        // Anything that could change the value also changes this.
+        // Anything that could change the value also changes this. The default target is always the same one.
+        is GameValueItem if item.target == "Default" ->
+            if(item.type == "UUID") "UUID" else "${item.type}(${output.size})"
         is GameValueItem -> "${item.type}(${item.target}, $selection, ${output.size})"
         else -> error("Unsupported item $item")
     }
@@ -219,22 +258,78 @@ class Interpreter(templates: List<CodeData>, private val aliasReferences: Boolea
         else -> value.toString()
     }
 
-    /** Resolves text codes from the inside out. */
+    /** Resolves text codes. Arithmetic is not supported, since it only works in number items. */
     private fun text(text: String, line: MutableMap<String, Cell>): String {
-        fun lookup(name: String): Any = (line[name] ?: shared[name])?.value ?: 0.0
-
-        var out = text
-        while(true) {
-            val start = maxOf(out.lastIndexOf("%var("), out.lastIndexOf("%entry("))
-            if(start == -1) return out
-            val open = out.indexOf('(', start)
-            val end = out.indexOf(')', open)
-            val content = out.substring(open + 1, end)
-            val value = if(out.startsWith("%var(", start)) lookup(content) else {
-                val [name, key] = content.split(",")
-                (lookup(name) as? Map<*, *>)?.get(key) ?: 0.0
+        val out = StringBuilder()
+        var idx = 0
+        while(idx < text.length) {
+            val end = codeEnd(text, idx)
+            if(end == null) {
+                out.append(text[idx++])
+            } else {
+                check(!text.startsWith("%math(", idx)) { "Arithmetic outside of a number: $text" }
+                out.append(show(code(text.substring(idx, end), line)))
+                idx = end
             }
-            out = out.replaceRange(start, end + 1, show(value))
         }
+        return out.toString()
+    }
+
+    /** The index after the text code that starts at [start], or null if there is none. */
+    private fun codeEnd(text: String, start: Int): Int? {
+        if(CODES.none { text.startsWith("%$it(", start) }) return null
+        var depth = 0
+        for(idx in start..<text.length) {
+            if(text[idx] == '(') depth++
+            if(text[idx] == ')' && --depth == 0) return idx + 1
+        }
+        error("Unclosed text code in $text")
+    }
+
+    private fun code(code: String, line: MutableMap<String, Cell>): Any {
+        fun lookup(name: String): Any = text(name, line).let { (line[it] ?: shared[it])?.value ?: 0.0 }
+
+        val content = code.substring(code.indexOf('(') + 1, code.length - 1)
+        if(code.startsWith("%var(")) return lookup(content)
+        if(code.startsWith("%math(")) return math(content, line)
+        val [name, key] = content.split(",", limit = 2)
+        return if(code.startsWith("%entry(")) (lookup(name) as? Map<*, *>)?.get(text(key, line)) ?: 0.0 else {
+            (lookup(name) as? List<*>)?.getOrNull(numberOf(key, line).toInt() - 1) ?: 0.0
+        }
+    }
+
+    /** Goes from left to right, without any operator precedence. */
+    private fun math(content: String, line: MutableMap<String, Cell>): Double {
+        var result: Double? = null
+        var operator = '+'
+        var idx = 0
+        while(idx < content.length) {
+            val end = codeEnd(content, idx) ?: run {
+                var end = idx + 1
+                while(end < content.length && (content[end].isDigit() || content[end] == '.')) end++
+                end
+            }
+            val value = numberOf(content.substring(idx, end), line)
+            result = if(result == null) value else calculate(operator, result, value)
+            if(end < content.length) operator = content[end]
+            idx = end + 1
+        }
+        return result!!
+    }
+
+    private fun calculate(operator: Char, a: Double, b: Double): Double = 0.0 + when(operator) {
+        '+' -> a + b
+        '-' -> a - b
+        '*' -> a * b
+        '/' -> if(b == 0.0) 0.0 else a / b
+        else -> error("Unsupported operator $operator")
+    }
+
+    /** The value of a number item. Anything that is not a number counts as 0, like it does for blocks. */
+    private fun numberOf(text: String, line: MutableMap<String, Cell>): Double =
+        if(codeEnd(text, 0) == text.length) code(text, line) as? Double ?: 0.0 else text(text, line).toDouble()
+
+    private companion object {
+        val CODES = listOf("var", "entry", "index", "math")
     }
 }

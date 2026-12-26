@@ -141,7 +141,7 @@ internal fun TemplateElement.map(
     is IfGame -> IfGame(action, args.map(item), attribute)
     is IfPlayer -> IfPlayer(action, args.map(item))
     is IfVariable -> IfVariable(action, args.map(item), attribute)
-    is Repeat -> Repeat(action, args.map(item))
+    is Repeat -> Repeat(action, args.map(item), subAction, attribute)
     is SelectObject -> SelectObject(action, subAction, args.map(item))
     is SetVariable -> SetVariable(action, args.map(item))
 }
@@ -165,4 +165,13 @@ internal fun TemplateElement.replaceLineVars(variables: Map<String, VariableItem
     }
 
     return this.map(renameText) { rename(it.item) }
+}
+
+
+/** Whether any text code in this element uses the value of the variable. */
+internal fun TemplateElement.refersToInText(name: String): Boolean {
+    var found = false
+    val search = { text: String -> mapTextReferences(text) { if(it == name) found = true; it } }
+    this.map(search) { it.item.mapText(search) }
+    return found
 }

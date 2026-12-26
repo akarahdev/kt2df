@@ -5,10 +5,13 @@ import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
 import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
 import dev.akarah.kt2df.compiler.codetemplate.block.GameEvent
+import dev.akarah.kt2df.compiler.codetemplate.block.PlayerAction
 import dev.akarah.kt2df.compiler.codetemplate.block.Process
+import dev.akarah.kt2df.compiler.codetemplate.block.Repeat
 import dev.akarah.kt2df.compiler.codetemplate.block.SelectObject
 import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
+import dev.akarah.kt2df.compiler.codetemplate.varitem.args.ArgsSlot
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
@@ -25,8 +28,13 @@ import dev.akarah.kt2df.compiler.compiler.optimizations.CopyElision
 import dev.akarah.kt2df.compiler.compiler.optimizations.DeadFunctionElimination
 import dev.akarah.kt2df.compiler.compiler.optimizations.FunctionInlining
 import dev.akarah.kt2df.compiler.compiler.optimizations.PhantomElimination
+import dev.akarah.kt2df.compiler.compiler.optimizations.ObjectFlattening
+import dev.akarah.kt2df.compiler.compiler.optimizations.NativeLoops
 import dev.akarah.kt2df.compiler.compiler.optimizations.TemplateOptimization
+import dev.akarah.kt2df.compiler.compiler.optimizations.SelectionMerging
 import dev.akarah.kt2df.compiler.compiler.optimizations.TemplateSplitting
+import dev.akarah.kt2df.compiler.compiler.optimizations.TextCodePromotion
+import dev.akarah.kt2df.compiler.compiler.optimizations.VirtualCallResolution
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import kotlin.random.Random
@@ -661,6 +669,258 @@ class OptimizationsTest {
         }
     }
 
+    @Test
+    fun `returns are kept if the call is the last thing in the caller`() {
+        val f = template("f", ret, param("x")) {
+            repeat("Forever", Args.create()) {
+                repeat("Forever", Args.create()) {
+                    log(localVar("x"))
+                    control("Return", Args.create())
+                }
+                log(num(9))
+            }
+        }
+        val before = listOf(template("main") {
+            callFunction("f", args { singleton("return", tempVar()); singleton("x", num(1)) })
+        }, f)
+        val after = optimize(before, FunctionInlining(20))
+        assertTrue(after[0].blocks.none { it is CallFunction })
+        assertSameBehavior(before, after)
+    }
+
+    @Test
+    fun `calls in loops are inlined first if there is not enough space`() {
+        val main = template("main") {
+            callFunction("double", args { singleton("return", tempVar()); singleton("x", num(4)) })
+            repeat("Multiple", args { singleton(num(2)) }) {
+                callFunction("double", args { singleton("return", tempVar()); singleton("x", num(4)) })
+            }
+        }
+        val after = optimize(listOf(main, double), FunctionInlining(20, maxTemplateBlocks = main.blocks.size + 1))[0].blocks
+        assertEquals(1, after.count { it is CallFunction })
+        assertTrue(after.indexOfFirst { it is CallFunction } < after.indexOfFirst { it is Repeat })
+    }
+
+    // ---- objects and virtual calls ----
+
+    private fun CodegenCtx.create(target: VarItem, clazz: String) {
+        setVar("CreateDict", args { singleton(target) })
+        setField(target, "__class", str(clazz))
+    }
+
+    private fun CodegenCtx.callVirtual(method: String, self: String, out: VarItem = tempVar()) =
+        callMethod("%entry($self,__class).$method", lineVar(self), out)
+
+    private fun getter(name: String, value: Int) = template(name, ret, self) { set(returnVar(), num(value)) }
+
+    private fun List<CodeData>.calls() = single { it.name() == "main" }.blocks.filterIsInstance<CallFunction>().map { it.data }
+
+    @Test
+    fun `virtual calls are resolved if the class is known`() {
+        fun program(body: CodegenCtx.() -> Unit) = listOf(template("main") { body() }, getter("A.get", 1), getter("B.get", 2))
+        fun resolved(body: CodegenCtx.() -> Unit): List<String> {
+            val before = program(body)
+            val after = optimize(before, VirtualCallResolution)
+            assertSameBehavior(before, after)
+            return after.calls()
+        }
+
+        assertEquals(listOf("A.get"), resolved {
+            create(lineVar("a"), "A")
+            setField(lineVar("a"), "k", num(1))
+            callVirtual("get", "a", localVar("x"))
+            log(localVar("x"))
+        })
+        // The object of a field, as long as it always has the same class.
+        assertEquals(listOf("B.get"), resolved {
+            create(lineVar("b"), "B")
+            setField(gameVar("object.X"), "field", lineVar("b"))
+            getField(lineVar("c"), gameVar("object.X"), "field")
+            callVirtual("get", "c", localVar("x"))
+            log(localVar("x"))
+        })
+        assertEquals(listOf("%entry(a,__class).get"), resolved {
+            create(lineVar("a"), "A")
+            ifVar(">", args { singleton(gameVar("g")); singleton(num(0)) }) { create(lineVar("a"), "B") }
+            callVirtual("get", "a", localVar("x"))
+            log(localVar("x"))
+        })
+    }
+
+    @Test
+    fun `virtual calls are resolved if there is only one method`() {
+        val before = listOf(
+            template("main", ParameterItem("a", DfType.ANY)) { callVirtual("get", "a") },
+            getter("A.get", 1)
+        )
+        assertEquals(listOf("A.get"), optimize(before, VirtualCallResolution).calls())
+    }
+
+    @Test
+    fun `objects that are only used locally become variables`() {
+        val before = listOf(template("main") {
+            repeat("Multiple", args { singleton(num(2)) }) {
+                create(lineVar("a"), "A")
+                // This is not set yet, even in the second iteration.
+                getField(localVar("x"), lineVar("a"), "k")
+                log(localVar("x"))
+                setField(lineVar("a"), "k", num(5))
+                getField(localVar("y"), lineVar("a"), "k")
+                log(localVar("y"))
+            }
+        })
+        val after = optimize(before, ObjectFlattening, CopyElision)
+        assertSameBehavior(before, after)
+        // The function, the loop with its brackets, and the two actions.
+        assertEquals(6, after[0].blocks.size)
+    }
+
+    @Test
+    fun `objects that are used as a whole are kept`() {
+        val before = listOf(template("main") {
+            create(lineVar("a"), "A")
+            setField(lineVar("a"), "k", num(5))
+            log(lineVar("a"))
+        })
+        assertEquals(before[0].blocks.json(), optimize(before, ObjectFlattening)[0].blocks.json())
+    }
+
+    // ---- native loops ----
+
+    private fun counting(
+        limit: VarItem, compare: String = "<=", step: Int = 1, after: CodegenCtx.() -> Unit = {}, body: CodegenCtx.() -> Unit
+    ) = template("main") {
+        set(lineVar("n"), gameValue("Location"))
+        set(localVar("i"), num(1))
+        repeat("Forever", Args.create()) {
+            ifVar(compare, args { singleton(localVar("i")); singleton(limit) }, "NOT") { control("StopRepeat", Args.create()) }
+            body()
+            setVar("+", args { singleton(localVar("i")); plural(localVar("i"), num(step)) })
+            after()
+        }
+    }
+
+    private fun isRange(program: CodeData): Boolean {
+        val after = optimize(listOf(program), NativeLoops)
+        assertSameBehavior(listOf(program), after)
+        return after[0].blocks.any { it is Repeat && it.action == " Range " }
+    }
+
+    @Test
+    fun `loops that count up become ranges`() {
+        for(limit in listOf(-1, 0, 1, 5)) for(compare in listOf("<", "<=")) for(step in 1..3) {
+            assertTrue(isRange(counting(NumberItem("$limit"), compare, step) { log(lineVar("local-i")) }))
+        }
+        assertTrue(isRange(counting(lineVariable("n")) { log(lineVar("local-i")) }))
+    }
+
+    @Test
+    fun `loops that use the counter in other ways are kept`() {
+        val limit = NumberItem("5")
+        assertTrue(!isRange(counting(limit, after = { log(localVar("i")) }) {}))
+        assertTrue(!isRange(counting(limit) { setVar("+=", args { singleton(localVar("i")) }) }))
+        assertTrue(!isRange(counting(lineVariable("n")) { set(lineVar("n"), num(2)) }))
+        assertTrue(!isRange(counting(lineVariable("n"), "<") { log(localVar("i")) }))
+        val usedAfter = counting(limit) { log(num(1)) }
+        assertTrue(!isRange(template("main") {
+            usedAfter.blocks.drop(1).forEach { emit(it) }
+            log(localVar("i"))
+        }))
+    }
+
+    private fun lineVariable(name: String) = CodegenCtx().lineVar(name)
+
+    @Test
+    fun `loops that start with a condition check it themselves`() {
+        val before = listOf(template("main") {
+            set(lineVar("a"), num(0))
+            setVar("+", args { singleton(lineVar("t")); plural(lineVar("a"), num(1)) })
+            repeat("Forever", Args.create()) {
+                ifVar(">", args { singleton(lineVar("t")); singleton(num(20)) }) { control("StopRepeat", Args.create()) }
+                log(lineVar("t"))
+                setVar("x", args { singleton(lineVar("t")); plural(lineVar("t"), num(2)) })
+                ifVar("=", args { singleton(lineVar("t")); singleton(num(4)) }) { control("Skip", Args.create()) }
+                log(lineVar("a"))
+            }
+        })
+        // The first value of t can't be moved into the condition, even though nothing else uses it.
+        val after = optimize(before, NativeLoops, TextCodePromotion())
+        val loop = after[0].blocks.filterIsInstance<Repeat>().single()
+        assertEquals(listOf("While", ">", "NOT"), listOf(loop.action, loop.subAction, loop.attribute))
+        assertSameBehavior(before, after)
+    }
+
+    @Test
+    fun `first values are not moved into the condition of a loop`() {
+        val before = listOf(template("main") {
+            setVar("+", args { singleton(lineVar("t")); plural(lineVar("a"), num(1)) })
+            repeat("Forever", Args.create()) {
+                ifVar(">", args { singleton(lineVar("t")); singleton(num(3)) }) { control("StopRepeat", Args.create()) }
+                setVar("+", args { singleton(lineVar("b")); plural(lineVar("b"), num(1)) })
+                setVar("x", args { singleton(lineVar("t")); plural(lineVar("b"), num(2)) })
+            }
+            log(lineVar("b"))
+        })
+        assertSameBehavior(before, optimize(before, NativeLoops, TextCodePromotion()))
+    }
+
+    @Test
+    fun `handlers are inlined into their event`() {
+        val handler = template("handler", ret, param("event")) {
+            ifVar("=", args { singleton(gameVar("a")); singleton(num(0)) }) {
+                setVar("+=", args { singleton(gameVar("a")) })
+                control("Return", Args.create())
+            }
+            log(num(1))
+        }
+        val event = CodeData(listOf(GameEvent("main")) + List(2) {
+            CallFunction("handler", args { singleton("return", lineVariable("_")); singleton("event", NumberItem("0")) })
+        })
+        val before = listOf(event, handler)
+        val after = optimize(before, *TemplateOptimization.pipeline(setOf()).toTypedArray())
+        assertEquals(1, after.size)
+        assertTrue(after[0].blocks.none { it is CallFunction })
+        assertSameBehavior(before, after)
+        val reversed = optimize(listOf(CodeData(event.blocks.dropLast(1)), handler), FunctionInlining(20))
+        assertSameBehavior(listOf(CodeData(event.blocks.dropLast(1)), handler), reversed)
+    }
+
+    /** `for(i in 1..10) log(i)`, the way it's generated for an iterator. */
+    @Test
+    fun `iterators become native loops`() {
+        val before = listOf(
+            template("main") {
+                create(lineVar("it"), "Iterator")
+                setField(lineVar("it"), "idx", num(1))
+                setField(lineVar("it"), "to", num(10))
+                repeat("Forever", Args.create()) {
+                    val hasNext = tempVar()
+                    val next = tempVar()
+                    callVirtual("hasNext", "it", hasNext)
+                    ifVar("=", args { singleton(hasNext); plural(FALSE) }) { control("StopRepeat", Args.create()) }
+                    callVirtual("next", "it", next)
+                    set(localVar("i"), next)
+                    log(localVar("i"))
+                }
+            },
+            template("Iterator.hasNext", ret, self) {
+                getField(tempVar(), localVar("<this>"), "idx")
+                getField(tempVar(), localVar("<this>"), "to")
+                set(returnVar(), num(0))
+                ifVar("<=", args { singleton(lineVar("t-1")); singleton(lineVar("t-2")) }) { set(returnVar(), num(1)) }
+            },
+            template("Iterator.next", ret, self) {
+                getField(returnVar(), localVar("<this>"), "idx")
+                setVar("+", args { singleton(lineVar("t-1")); plural(returnVar(), num(1)) })
+                setField(localVar("<this>"), "idx", lineVar("t-1"))
+            }
+        )
+        val after = optimize(before, *TemplateOptimization.pipeline(setOf("main")).toTypedArray())
+        assertSameBehavior(before, after)
+        // The function, the loop with its brackets, and the action.
+        assertEquals(5, after.single().blocks.size)
+    }
+
     // ---- dead function elimination ----
 
     private fun caller(name: String, vararg callees: String) = template(name) {
@@ -724,6 +984,306 @@ class OptimizationsTest {
     @Test
     fun `libraries without an entry point are kept whole`() {
         assertEquals(listOf("a", "b"), liveNames(listOf(caller("a", "b"), caller("b"))))
+    }
+
+    // ---- text code promotion ----
+
+    private fun CodegenCtx.binary(action: String, target: VarItem, vararg values: VarItem) =
+        setVar(action, args { singleton(target); plural(*values) })
+
+    private fun CodegenCtx.get(action: String, target: VarItem, source: VarItem, key: VarItem) =
+        setVar(action, args { singleton(target); singleton(source); singleton(key) })
+
+    private fun assertPromoted(expected: CodeData, before: CodeData) {
+        val after = optimize(listOf(before), TextCodePromotion())
+        assertEquals(expected.blocks.json(), after.single().blocks.json())
+    }
+
+    private fun assertNotPromoted(before: CodeData) = assertPromoted(before, before)
+
+    @Test
+    fun `arithmetic on fields becomes a single number`() {
+        val before = template("main", param("p"), param("a")) {
+            get("GetDictValue", lineVar("t-1"), localVar("p"), str("x"))
+            binary("+", lineVar("t-2"), lineVar("t-1"), num(1))
+            binary("x", lineVar("t-3"), lineVar("t-2"), localVar("a"))
+            log(lineVar("t-3"))
+        }
+        assertPromoted(template("main", param("p"), param("a")) {
+            log(num("%math(%math(%entry(local-p,x)+1)*%var(local-a))"))
+        }, before)
+    }
+
+    @Test
+    fun `promoted programs calculate the same`() {
+        val main = template("main") {
+            setVar("CreateList", args { singleton(localVar("list")); plural(num(7), num(-3)) })
+            set(localVar("i"), num(1))
+            binary("+", tempVar(), localVar("i"), num(1))
+            get("GetListValue", lineVar("t-2"), localVar("list"), lineVar("t-1"))
+            get("GetListValue", lineVar("t-3"), localVar("list"), localVar("i"))
+            binary("-", lineVar("t-4"), lineVar("t-3"), lineVar("t-2"), num(2))
+            binary("/", lineVar("t-5"), lineVar("t-4"), num(4))
+            ifVar(">", args { singleton(lineVar("t-5")); singleton(num(1)) }) { log(str("yes")) }
+            binary("+", localVar("i"), localVar("i"), num(1))
+            binary("x", localVar("i"), localVar("i"), num(3))
+            binary("String", lineVar("t-6"), str("i="), localVar("i"), str("!"))
+            log(lineVar("t-6"))
+        }
+        val after = optimize(listOf(main), TextCodePromotion())
+        assertSameBehavior(listOf(main), after)
+        assertEquals(listOf("yes", "i=6!"), Interpreter(after, true).run("main"))
+        assertTrue(StringItem("i=%var(local-i)!") in after.single().blocks.flatMap { block ->
+            (block as? PlayerAction)?.args?.let { args ->
+                args.keys().flatMap { (args.lookup(it) as? ArgsSlot.Plural)?.values.orEmpty() }
+            }.orEmpty()
+        })
+    }
+
+    @Test
+    fun `blocks are not promoted if their result or inputs matter elsewhere`() {
+        // Used more often than it's worth
+        assertNotPromoted(template("main", param("a")) {
+            binary("+", lineVar("t"), localVar("a"), num(1))
+            repeat(4) { log(lineVar("t")) }
+        })
+        // Changes before the second use
+        assertNotPromoted(template("main", param("a")) {
+            binary("+", lineVar("t"), localVar("a"), num(1))
+            log(lineVar("t"))
+            set(localVar("a"), num(5))
+            log(lineVar("t"), localVar("a"))
+        })
+        // Used after the branch as well, or only sometimes set by this block
+        assertNotPromoted(template("main", param("a")) {
+            binary("+", lineVar("t"), localVar("a"), num(1))
+            ifVar("=", args { singleton(localVar("a")); singleton(num(1)) }) { set(lineVar("t"), num(2)) }
+            log(lineVar("t"))
+        })
+        assertNotPromoted(template("main", param("a")) {
+            ifVar("=", args { singleton(localVar("a")); singleton(num(1)) }) {
+                binary("+", lineVar("t"), localVar("a"), num(1))
+            }
+            log(lineVar("t"))
+        })
+        // An input changes in between
+        assertNotPromoted(template("main", param("a")) {
+            binary("+", lineVar("t"), localVar("a"), num(1))
+            set(localVar("a"), num(5))
+            log(lineVar("t"), localVar("a"))
+        })
+        // Would be calculated once per iteration
+        assertNotPromoted(template("main", param("a")) {
+            binary("+", lineVar("t"), localVar("a"), num(1))
+            repeat("Forever", Args.create()) { log(lineVar("t")) }
+        })
+    }
+
+    @Test
+    fun `blocks without an equivalent text code are kept`() {
+        // Could be a list or an item
+        assertNotPromoted(template("main", param("d")) {
+            get("GetDictValue", lineVar("t"), localVar("d"), str("k"))
+            log(lineVar("t"))
+        })
+        // The key would end the text code
+        assertNotPromoted(template("main", param("d")) {
+            get("GetDictValue", lineVar("t"), localVar("d"), str("a,b)"))
+            binary("+", localVar("x"), lineVar("t"), num(1))
+        })
+        // Rounds down, unlike %round
+        assertNotPromoted(template("main", param("a")) {
+            setVar("/", args {
+                singleton(blockTag("Division Mode", "Floor result")); singleton(lineVar("t")); plural(localVar("a"), num(2))
+            })
+            log(lineVar("t"))
+        })
+        // Line variables would be picked over a game variable
+        assertNotPromoted(template("main") {
+            binary("+", lineVar("t"), gameVar("g"), num(1))
+            log(lineVar("t"))
+        })
+        // Arithmetic doesn't work in strings
+        assertNotPromoted(template("main", param("a")) {
+            binary("+", lineVar("t"), localVar("a"), num(1))
+            log(str("<%var(t)>"))
+        })
+        // Could be a styled text
+        assertNotPromoted(template("main", param("a")) {
+            binary("String", lineVar("t"), str("hi "), localVar("a"))
+            log(lineVar("t"))
+        })
+    }
+
+    @Test
+    fun `results are calculated again if that is faster`() {
+        val sum = "%math(%var(local-a)+1)"
+        assertPromoted(template("main", param("a")) {
+            log(num(sum), num(sum))
+        }, template("main", param("a")) {
+            binary("+", lineVar("t"), localVar("a"), num(1))
+            log(lineVar("t"), lineVar("t"))
+        })
+        // Only one of the branches needs it at all.
+        assertPromoted(template("main", param("a")) {
+            ifVar("=", args { singleton(localVar("a")); singleton(num(1)) }) { log(num(sum)) }
+            elseBlock { log(num(2)) }
+        }, template("main", param("a")) {
+            binary("+", lineVar("t"), localVar("a"), num(1))
+            ifVar("=", args { singleton(localVar("a")); singleton(num(1)) }) { log(lineVar("t")) }
+            elseBlock { log(num(2)) }
+        })
+        // Fields can be read twice, but not three times.
+        fun reads(count: Int) = template("main", param("d")) {
+            get("GetDictValue", lineVar("t"), localVar("d"), str("k"))
+            repeat(count) { setVar("+=", args { singleton(localVar("x")); singleton(lineVar("t")) }) }
+            log(localVar("x"))
+        }
+        assertPromoted(template("main", param("d")) {
+            repeat(2) { setVar("+=", args { singleton(localVar("x")); singleton(num("%entry(local-d,k)")) }) }
+            log(localVar("x"))
+        }, reads(2))
+        assertNotPromoted(reads(3))
+    }
+
+    @Test
+    fun `fields that only hold plain values are used in text`() {
+        fun program(value: VarItem) = listOf(template("main", param("d")) {
+            get("GetDictValue", lineVar("t"), localVar("d"), str("name"))
+            binary("String", lineVar("u"), str("Hi "), lineVar("t"))
+            log(lineVar("u"))
+        }, template("other") { setField(gameVar("o"), "name", value) })
+
+        val game = CodegenCtx().gameVar("g")
+        fun promoted(value: VarItem) = optimize(program(value), TextCodePromotion())[0].blocks
+        assertEquals(template("main", param("d")) { log(str("Hi %entry(local-d,name)")) }.blocks.json(), promoted(StringItem("x")).json())
+        assertEquals(program(game)[0].blocks.json(), promoted(game).json())
+    }
+
+    @Test
+    fun `arithmetic that is left over uses text codes`() {
+        val convert = TextCodePromotion(convertArithmetic = true)
+        val before = template("main", param("a")) {
+            binary("+", gameVar("g"), localVar("a"), num(1))
+            binary("-", gameVar("h"), localVar("a"), num(-1))
+        }
+        val expected = template("main", param("a")) {
+            set(gameVar("g"), num("%math(%var(local-a)+1)"))
+            binary("-", gameVar("h"), localVar("a"), num(-1))
+        }
+        assertEquals(expected.blocks.json(), optimize(listOf(before), convert).single().blocks.json())
+    }
+
+    // ---- merging selections ----
+
+    private fun CodegenCtx.select(target: VarItem) = selectObject("PlayerName", args { singleton(target) })
+    private fun CodegenCtx.deselect() = selectObject("Reset", Args.create())
+    private fun CodegenCtx.logTo(target: VarItem, value: VarItem) { select(target); log(value); deselect() }
+
+    private fun assertMerged(expected: Int, vararg before: CodeData) {
+        val after = optimize(before.toList(), SelectionMerging)
+        assertEquals(expected, after[0].blocks.count { it is SelectObject }, after[0].blocks.json().joinToString("\n"))
+        assertSameBehavior(before.toList(), after)
+    }
+
+    @Test
+    fun `actions on the same player share a selection`() {
+        assertMerged(2, template("main") {
+            set(lineVar("p"), gameValue("UUID"))
+            logTo(gameValue("UUID"), num(1))
+            binary("+", lineVar("t"), num(1), num(1))
+            ifVar("=", args { singleton(lineVar("t")); singleton(num(2)) }) { set(lineVar("t"), gameValue("Location")) }
+            logTo(lineVar("p"), lineVar("t"))
+            logTo(lineVar("p"), num(3))
+            log(num(4))
+        })
+        // The value of a variable doesn't have to be known, as long as it stays the same.
+        assertMerged(2, template("main") {
+            set(lineVar("p"), gameVar("g"))
+            repeat(3) { logTo(lineVar("p"), num(it)) }
+            log(num(4))
+        })
+        // Functions that only set variables don't care about the selection.
+        assertMerged(2, template("main") {
+            logTo(str("a"), num(1))
+            callFunction("init", args { singleton("return", lineVar("t")) })
+            logTo(str("a"), lineVar("t"))
+            log(num(4))
+        }, template("init", ret) { set(returnVar(), num(5)) })
+    }
+
+    @Test
+    fun `selections are kept if merging them would change something`() {
+        fun assertKept(expected: Int = 4, between: CodegenCtx.() -> Unit) = assertMerged(expected, template("main") {
+            set(lineVar("p"), str("a"))
+            set(lineVar("q"), gameVar("g"))
+            logTo(lineVar("q"), num(1))
+            between()
+            logTo(lineVar("q"), num(2))
+            log(num(3))
+        }, template("send", ret) { log(num(9)) })
+
+        assertKept { log(num(0)) }
+        // The reset in between still isn't needed, but both of the selections are.
+        assertKept(3) { set(lineVar("q"), str("b")) }
+        assertKept { set(lineVar("t"), gameValue("Location", "Selection")); setVar("=", args { singleton(gameVar("x")); singleton(lineVar("t")) }) }
+        assertKept { callFunction("send", args { singleton("return", lineVar("t")) }) }
+        // The caller would be left with the selection.
+        assertKept { ifVar("=", args { singleton(gameVar("g")); singleton(num(0)) }) { control("Return", Args.create()) } }
+
+        val waits = template("main") {
+            logTo(str("a"), num(1))
+            control("Wait", Args.create())
+            logTo(str("a"), num(2))
+            log(num(3))
+        }
+        assertEquals(waits.blocks, optimize(listOf(waits), SelectionMerging).single().blocks)
+        val codes = template("main") {
+            logTo(str("a"), num(1))
+            set(gameVar("x"), str("%selected"))
+            logTo(str("a"), num(2))
+        }
+        assertEquals(codes.blocks, optimize(listOf(codes), SelectionMerging).single().blocks)
+    }
+
+    @Test
+    fun `resets that do not matter are removed`() {
+        // Another player is selected right after.
+        assertMerged(3, template("main") { logTo(str("a"), num(1)); logTo(str("b"), num(2)); log(num(3)) })
+        val body: CodegenCtx.() -> Unit = { logTo(str("a"), num(1)) }
+        val event = CodeData(listOf(GameEvent("main")) + CodegenCtx().also(body).blocks)
+        assertMerged(1, event)
+        // The caller could still do something without a selection.
+        assertMerged(2, template("main", body = body))
+    }
+
+    @Test
+    fun `random numbers are only promoted if they are rolled once`() {
+        fun roll(use: CodegenCtx.() -> Unit) = template("main", param("a")) {
+            setVar("RandomNumber", args {
+                singleton(blockTag("Rounding Mode", "Whole number")); singleton(lineVar("t")); singleton(num(1)); singleton(num(6))
+            })
+            use()
+        }
+        assertPromoted(template("main", param("a")) {
+            binary("+", localVar("x"), num("%random(1,6)"), localVar("a"))
+        }, roll { binary("+", localVar("x"), lineVar("t"), localVar("a")) })
+        assertNotPromoted(roll { log(lineVar("t")) })
+    }
+
+    @Test
+    fun `texts do not grow past the limit`() {
+        val main = template("main") {
+            set(localVar("x"), num(1))
+            repeat(100) { binary("+", localVar("x"), localVar("x"), num(1)) }
+            log(localVar("x"))
+        }
+        val after = optimize(listOf(main), TextCodePromotion(100))
+        assertSameBehavior(listOf(main), after)
+        assertTrue(after.single().blocks.size < 25)
+        for(element in after.single().blocks) {
+            for(text in Regex("%math[^\"]*").findAll(element.json().toString())) assertTrue(text.value.length <= 100)
+        }
     }
 
     // ---- template splitting ----
@@ -808,7 +1368,7 @@ class OptimizationsTest {
 
     // ---- random programs ----
 
-    private inner class ProgramGenerator(private val random: Random) {
+    private inner class ProgramGenerator(private val random: Random, private val selections: Boolean = false) {
         fun generate(size: Int): List<CodeData> {
             val functions = mutableListOf<CodeData>()
             for(idx in 0..3) {
@@ -851,7 +1411,13 @@ class OptimizationsTest {
         }
 
         private fun CodegenCtx.statement(callable: Int, depth: Int, inLoop: Boolean) {
-            when(random.nextInt(29)) {
+            if(selections && random.nextInt(2) == 0) {
+                select(listOf(str("a"), gameValue("UUID"), lineVar("t-1"), lineVar("local-a")).random(random))
+                if(depth < 4 && random.nextInt(4) == 0) statements(1, callable, depth + 1, inLoop) else log(value())
+                if(random.nextInt(8) > 0) deselect()
+                return
+            }
+            when(random.nextInt(32)) {
                 in 0..5 -> set(variable(), value())
                 6, 7 -> setVar(listOf("+", "-", "x").random(random), args { singleton(variable()); plural(value(), value()) })
                 8 -> setVar("+=", args { singleton(variable()); singleton(num(1)) })
@@ -919,9 +1485,147 @@ class OptimizationsTest {
                         control("StopRepeat", Args.create())
                     }
                 }
+                29 -> get("GetListValue", variable(), variable(), value())
+                30, 31 -> {
+                    // A chain of temporary values.
+                    var last = value()
+                    repeat(random.nextInt(2, 5)) {
+                        val next = lineVar(names.random(random))
+                        when(random.nextInt(6)) {
+                            0 -> get("GetDictValue", next, last, str("k"))
+                            1 -> binary("String", next, str("a"), last)
+                            2 -> binary("/", next, last, value())
+                            else -> binary(listOf("+", "-", "x").random(random), next, last, value())
+                        }
+                        last = next
+                    }
+                    log(last)
+                }
                 19 -> if(depth > 0 && random.nextInt(3) == 0) control("Return", Args.create())
             }
         }
+    }
+
+    /**
+     * Programs with objects of several classes, which have virtual methods, and hold other objects in their fields.
+     * Variables starting with `o` always hold an object, and the others always hold a number.
+     */
+    private inner class ObjectProgramGenerator(private val random: Random) {
+        private val classes = listOf("A", "B", "C")
+        private val objects = listOf("o1", "o2", "o3")
+        private val numbers = listOf("n1", "n2", "n3")
+        private var loops = 0
+
+        fun generate(size: Int): List<CodeData> = buildList {
+            for(clazz in classes) for([idx, method] in listOf("first", "second", "only$clazz").withIndex()) {
+                add(template("$clazz.$method", ret, self) {
+                    prepare()
+                    statements(random.nextInt(1, 6), listOf("first", "second").take(idx), "local-<this>", 1)
+                    set(returnVar(), number())
+                    if(random.nextBoolean()) control("Return", Args.create())
+                })
+            }
+            add(template("main") {
+                prepare()
+                statements(size, listOf("first", "second") + classes.map { "only$it" }, null, 0)
+                for(name in numbers) log(lineVar(name))
+                for(name in objects) log(lineVar(name))
+            })
+        }.shuffled(random)
+
+        private fun CodegenCtx.prepare() {
+            for(name in objects) new(name)
+            for(name in numbers) set(lineVar(name), num(random.nextInt(4)))
+        }
+
+        private fun CodegenCtx.new(name: String) {
+            create(lineVar(name), classes.random(random))
+            if(random.nextBoolean()) setField(lineVar(name), "k", number())
+        }
+
+        private fun CodegenCtx.number(): VarItem =
+            if(random.nextInt(3) == 0) num(random.nextInt(5)) else lineVar(numbers.random(random))
+
+        private fun CodegenCtx.statements(count: Int, methods: List<String>, self: String?, depth: Int) {
+            repeat(count) { statement(methods, self, depth) }
+        }
+
+        private fun CodegenCtx.statement(methods: List<String>, self: String?, depth: Int) {
+            val target = (objects + listOfNotNull(self)).random(random)
+            val out = lineVar(numbers.random(random))
+            when(random.nextInt(17)) {
+                0, 1 -> new(objects.random(random))
+                2, 3 -> setField(lineVar(target), listOf("k", "l").random(random), number())
+                4, 5 -> getField(out, lineVar(target), listOf("k", "l").random(random))
+                6 -> set(lineVar(objects.random(random)), lineVar(target))
+                7 -> setField(gameVar("object.X"), "f${random.nextInt(3)}", lineVar(target))
+                8 -> {
+                    // The field might not be set, so there has to be something to replace the object with.
+                    val field = "f${random.nextInt(3)}"
+                    new("o1")
+                    setField(gameVar("object.X"), field, lineVar("o1"))
+                    getField(lineVar(objects.random(random)), gameVar("object.X"), field)
+                }
+                9, 10, 11 -> if(methods.isNotEmpty()) {
+                    val method = methods.random(random)
+                    // Only one of the classes has this method, so the types would not allow calling it on any other.
+                    if(method.startsWith("only")) {
+                        create(lineVar("o1"), method.removePrefix("only"))
+                        callVirtual(method, "o1", out)
+                    } else callVirtual(method, target, out)
+                }
+                12 -> setVar("+", args { singleton(out); plural(number(), number()) })
+                13 -> log(number())
+                14 -> if(depth < 3) {
+                    ifVar("<", args { singleton(number()); singleton(number()) }) {
+                        statements(random.nextInt(1, 4), methods, self, depth + 1)
+                        if(self != null && random.nextInt(4) == 0) {
+                            set(returnVar(), number())
+                            control("Return", Args.create())
+                        }
+                    }
+                    if(random.nextBoolean()) elseBlock { statements(random.nextInt(1, 4), methods, self, depth + 1) }
+                }
+                15, 16 -> if(depth < 3) {
+                    val counter = lineVar("local-i${loops++}")
+                    set(counter, num(random.nextInt(3)))
+                    repeat("Forever", Args.create()) {
+                        val limit = if(random.nextBoolean()) num(3) else lineVar("n1")
+                        ifVar(listOf("<", "<=").random(random), args { singleton(counter); singleton(limit) }, "NOT") {
+                            control("StopRepeat", Args.create())
+                        }
+                        if(random.nextBoolean()) log(counter)
+                        statements(random.nextInt(1, 4), methods, self, depth + 1)
+                        setVar("+", args { singleton(counter); plural(counter, num(random.nextInt(1, 3))) })
+                    }
+                    if(random.nextInt(4) == 0) log(counter)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `random programs with objects behave the same after optimizing`() {
+        var stepsBefore = 0L
+        var stepsAfter = 0L
+        // This stays on a single thread, and skips programs that run for long, to go easy on the machine.
+        for(seed in 0..<200) {
+            val random = Random(seed)
+            val before = ObjectProgramGenerator(random).generate(random.nextInt(5, 25))
+            val old = Interpreter(before, false, maxSteps = 20_000)
+            try { old.run("main") } catch(_: Interpreter.OutOfSteps) { continue }
+
+            assertSameBehavior(before, optimize(before, VirtualCallResolution), "virtual calls, seed $seed")
+            assertSameBehavior(before, optimize(before, ObjectFlattening), "objects, seed $seed")
+            assertSameBehavior(before, optimize(before, NativeLoops), "loops, seed $seed")
+            val after = optimize(before, *TemplateOptimization.pipeline(setOf("main")).toTypedArray())
+            assertSameBehavior(before, after, "all, seed $seed")
+
+            stepsBefore += old.steps
+            stepsAfter += Interpreter(after, false).also { it.run("main") }.steps
+        }
+        println("Steps: $stepsBefore before, $stepsAfter after")
+        assertTrue(stepsAfter < stepsBefore)
     }
 
     /** Every seed is independent, so they are spread over half of the available cores. */
@@ -951,17 +1655,46 @@ class OptimizationsTest {
 
             assertSameBehavior(before, optimize(before, CopyElision), "copy elision, seed $seed")
             assertSameBehavior(before, optimize(before, ConditionSimplification), "conditions, seed $seed")
+            assertSameBehavior(before, optimize(before, TextCodePromotion()), "text codes, seed $seed")
             assertSameBehavior(before, optimize(before, inlining), "inlining, seed $seed")
             val split = optimize(before, splitting)
             assertFits(split, maxLength, "seed $seed")
             assertSameBehavior(before, split, "splitting, seed $seed")
             assertSameBehavior(before, optimize(before, deadFunctions), "dead functions, seed $seed")
             val all = optimize(
-                before, ConditionSimplification, inlining, ConditionSimplification, deadFunctions, splitting
+                before, ConditionSimplification, inlining, ConditionSimplification, deadFunctions,
+                TextCodePromotion(), splitting
             )
             assertFits(all, maxLength, "seed $seed")
             assertSameBehavior(before, all, "all, seed $seed")
+            // The entire pipeline is a lot slower, so this only tries some of them.
+            if(seed % 10 == 0) {
+                val pipeline = optimize(before, *TemplateOptimization.pipeline(setOf("main")).toTypedArray())
+                assertSameBehavior(before, pipeline, "pipeline, seed $seed")
+            }
         }
+    }
+
+    @Test
+    fun `random programs behave the same after merging selections`() {
+        var removed = 0
+        // This stays on a single thread, and skips programs that run for long, to go easy on the machine.
+        for(seed in 0..<300) {
+            val random = Random(seed)
+            val before = ProgramGenerator(random, selections = true).generate(random.nextInt(5, 30))
+            try { Interpreter(before, false, maxSteps = 20_000).run("main") } catch(_: Interpreter.OutOfSteps) { continue }
+
+            val after = optimize(before, SelectionMerging)
+            assertSameBehavior(before, after, "merging, seed $seed")
+            assertSameBehavior(before, optimize(before, TextCodePromotion(convertArithmetic = true)), "text codes, seed $seed")
+            if(seed % 3 == 0) {
+                val pipeline = optimize(before, *TemplateOptimization.pipeline(setOf("main")).toTypedArray())
+                assertSameBehavior(before, pipeline, "pipeline, seed $seed")
+            }
+            removed += before.sumOf { it.blocks.size } - after.sumOf { it.blocks.size }
+        }
+        println("Selection blocks removed: $removed")
+        assertTrue(removed > 100)
     }
 
     /** There are always more variables in use than a function can take, so code has to be moved out of the middle. */

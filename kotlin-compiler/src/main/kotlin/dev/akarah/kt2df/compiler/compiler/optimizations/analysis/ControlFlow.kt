@@ -88,6 +88,13 @@ internal class ControlFlow private constructor(
         return if(blocks[start] !is Else && isElse(next)) closeOf(next) + 1 else next
     }
 
+    /** The end of the innermost brackets around the statement at [start], or of the template if there are none. */
+    fun scopeEnd(start: Int): Int {
+        var idx = start
+        while(idx < end && (blocks[idx] as? Bracket)?.direction != Bracket.Direction.CLOSE) idx = statementEnd(idx)
+        return idx
+    }
+
     /** The indices between the statements in a range, including both ends of the range. */
     fun statementBoundaries(start: Int, end: Int): List<Int> =
         generateSequence(start) { if(it < end) statementEnd(it) else null }.toList()

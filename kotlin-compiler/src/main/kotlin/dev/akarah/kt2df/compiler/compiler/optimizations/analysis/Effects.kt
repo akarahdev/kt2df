@@ -76,7 +76,13 @@ internal fun ParameterItem.isOutput() =
 
 private const val RECEIVER = "local-<this>"
 
-private val COMPARISONS = setOf("=", "!=", ">", ">=", "<", "<=")
+/** The spaces are part of the name. Without them, it is an older action that also counts down. */
+internal const val RANGE = " Range "
+
+internal val COMPARISONS = setOf("=", "!=", ">", ">=", "<", "<=")
+
+/** Whether this loop compares its arguments before every iteration. */
+internal fun Repeat.isWhile() = action == "While" && subAction in COMPARISONS
 
 /** The actions outside of Set Variable and Repeat that take a variable to write to. */
 private val ACTIONS_WITH_OUTPUT = setOf(
@@ -153,7 +159,13 @@ internal class Effects(templates: List<CodeData>) {
                 else -> Access.REFERENCE
             }
             is IfVariable -> if(element.action in COMPARISONS) Access.READ else Access.REFERENCE
-            is Repeat, is StartProcess -> Access.REFERENCE
+            is Repeat -> when {
+                element.isWhile() -> Access.READ
+                // The variable keeps its value if there are no iterations.
+                element.action == RANGE && index > 0 -> Access.READ
+                else -> Access.REFERENCE
+            }
+            is StartProcess -> Access.REFERENCE
             is CallFunction -> callAccess(element, index, argument.slot)
             is CodeBlock -> if(element.action() in ACTIONS_WITH_OUTPUT) Access.REFERENCE else Access.READ
             is Bracket -> Access.READ
@@ -243,7 +255,8 @@ internal class Effects(templates: List<CodeData>) {
     /** Whether variables outside of the line scope might have a new value after this element. */
     fun writesShared(element: TemplateElement): Boolean = when(element) {
         is Bracket, is Else, is IfVariable -> false
-        is Repeat if element.action == "Forever" -> false
+        is Repeat if element.action == "Forever" || element.isWhile() -> false
+        is Repeat if element.action == RANGE -> element.arguments().any { it.index == 0 && !it.item.isLineVar() }
         is Control -> element.action !in setOf("Return", "StopRepeat", "Skip")
         is SetVariable -> element.action in OPAQUE ||
                 element.arguments().any {
@@ -251,6 +264,9 @@ internal class Effects(templates: List<CodeData>) {
                 }
         else -> true
     }
+
+    /** Whether this sets several variables, or does more than setting them, such as waiting for something to load. */
+    fun isOpaque(element: SetVariable): Boolean = element.action in OPAQUE
 
     /** The variable this block sets, if setting it is the only thing the block does. */
     fun pureTarget(element: TemplateElement): String? {

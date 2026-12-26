@@ -89,8 +89,6 @@ object ConditionSimplification : TemplateOptimization {
     /**
      * Turns a loop that never gets to a second iteration into if and else blocks. These loops are used for
      * `when`, and for functions with early returns that were inlined.
-     *
-     * An else takes up more space than a StopRepeat, so loops with many branches are left as they are.
      */
     private fun unrollSingleIteration(analysis: TemplateAnalysis): List<TemplateElement>? {
         val flow = analysis.flow
@@ -103,7 +101,7 @@ object ConditionSimplification : TemplateOptimization {
             if((idx..close).any { flow.exits(it, idx, "Skip") }) continue
 
             val unrolled = removeStops(flow, idx, listOf(idx + 2..<close)) ?: continue
-            if(unrolled.size <= close + 1 - idx) replacements.add(idx, close + 1, unrolled)
+            replacements.add(idx, close + 1, unrolled)
         }
         return replacements.apply()
     }
@@ -185,7 +183,8 @@ object ConditionSimplification : TemplateOptimization {
                 first.branch(false) + continuation(afterElse, results[1])
             )
             // If the result is only known for one of the branches, code might have been duplicated.
-            if(threaded.size <= second.end - idx) replacements.add(idx, second.end, threaded)
+            val growth = threaded.size - (second.end - idx)
+            if(growth <= 0 || growth <= MAX_DUPLICATION && blocks.size <= MAX_DUPLICATION_SIZE) replacements.add(idx, second.end, threaded)
         }
         return replacements.apply()
     }
@@ -249,6 +248,12 @@ object ConditionSimplification : TemplateOptimization {
     /** DiamondFire only keeps three decimal places, so numbers with more of them are left for it to compare. */
     private fun NumberItem.constant(): BigDecimal? =
         data.toBigDecimalOrNull()?.takeIf { it.stripTrailingZeros().scale() <= 3 && it.abs() < MAX_NUMBER }
+
+    /** The most elements that can be added to skip a condition. */
+    private const val MAX_DUPLICATION = 40
+
+    /** Templates that are longer than this don't have any code duplicated, so that they can't grow forever. */
+    private const val MAX_DUPLICATION_SIZE = 500
 
     private val MAX_NUMBER = BigDecimal("1000000000000000")
 

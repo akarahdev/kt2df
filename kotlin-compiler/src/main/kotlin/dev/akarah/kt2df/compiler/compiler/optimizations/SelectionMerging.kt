@@ -1,0 +1,220 @@
+package dev.akarah.kt2df.compiler.compiler.optimizations
+
+import dev.akarah.kt2df.compiler.codetemplate.CodeData
+import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
+import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
+import dev.akarah.kt2df.compiler.codetemplate.block.Control
+import dev.akarah.kt2df.compiler.codetemplate.block.Else
+import dev.akarah.kt2df.compiler.codetemplate.block.Function
+import dev.akarah.kt2df.compiler.codetemplate.block.IfVariable
+import dev.akarah.kt2df.compiler.codetemplate.block.Repeat
+import dev.akarah.kt2df.compiler.codetemplate.block.SelectObject
+import dev.akarah.kt2df.compiler.codetemplate.block.SetVariable
+import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.GameValueItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
+import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.Effects
+import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.TemplateAnalysis
+import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.arguments
+import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.isLineVar
+import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.isWhile
+import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.map
+import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.mapText
+
+/**
+ * Keeps players and entities selected if the same ones are selected again later, so that
+ *
+ *     PlayerName(p); SendMessage("a"); Reset
+ *     PlayerName(p); SendMessage("b"); Reset
+ *
+ * becomes
+ *
+ *     PlayerName(p); SendMessage("a"); SendMessage("b"); Reset
+ *
+ * Only code that does the same thing with any selection can be in between. This also removes resets that are
+ * followed by another selection, or by the end of the thread.
+ */
+object SelectionMerging : TemplateOptimization {
+    /** Selections that replace the previous one, and always find the same targets within a tick. */
+    private val STABLE_SELECTIONS = setOf("PlayerName", "EntityUUID")
+
+    /** Text codes whose value has nothing to do with the selection or the targets of the event. */
+    private val NEUTRAL_CODE = Regex("%(?:var|index|entry|math|random|round)\\(")
+
+    private val JUMPS = setOf("Return", "StopRepeat", "Skip")
+
+    override fun optimize(data: CodeData, templates: List<CodeData>): List<CodeData> {
+        val effects = Effects(templates)
+        return listOf(optimize(data, effects, neutralFunctions(templates, effects)))
+    }
+
+    override fun optimizeAll(templates: List<CodeData>): List<CodeData> {
+        val effects = Effects(templates)
+        val neutral = neutralFunctions(templates, effects)
+        return templates.map { optimize(it, effects, neutral) }
+    }
+
+    private fun optimize(data: CodeData, effects: Effects, neutral: Set<String>): CodeData {
+        var blocks = data.blocks
+        while(blocks.any { it is SelectObject }) {
+            val analysis = TemplateAnalysis.of(blocks, effects) ?: break
+            val removed = Merger(analysis, neutral).findRemovable() ?: break
+            blocks = blocks.filterIndexed { idx, _ -> idx !in removed }
+        }
+        return CodeData(blocks)
+    }
+
+    /** Functions that do the same thing with any selection, and leave it as it is. */
+    private fun neutralFunctions(templates: List<CodeData>, effects: Effects): Set<String> {
+        val functions = templates.filter { it.blocks.firstOrNull() is Function }
+            .groupBy { (it.blocks.first() as Function).data }
+            .filterValues { it.size == 1 }
+            .mapValues { it.value.single().blocks }
+        // Assume that all of them are, until there is a block that isn't.
+        val neutral = functions.keys.toMutableSet()
+        do {
+            val changed = neutral.removeAll { name -> functions.getValue(name).drop(1).any { !isNeutral(it, effects, neutral) } }
+        } while(changed)
+        return neutral
+    }
+
+    private fun isNeutral(element: TemplateElement, effects: Effects, neutral: Set<String>): Boolean {
+        val isNeutralBlock = when(element) {
+            is Bracket, is Else -> true
+            is SetVariable -> !effects.isOpaque(element)
+            is IfVariable -> true
+            is Repeat -> element.action == "Forever" || element.action == "Multiple" ||
+                    element.action.trim() == "Range" || element.isWhile()
+            is Control -> element.action in JUMPS || element.action == "End"
+            is CallFunction -> element.data in neutral
+            else -> false
+        }
+        return isNeutralBlock && hasNeutralItems(element)
+    }
+
+    private fun hasNeutralItems(element: TemplateElement): Boolean {
+        var neutral = true
+        val check = { text: String -> if('%' in NEUTRAL_CODE.replace(text, "")) neutral = false; text }
+        element.map(check) {
+            val item = it.item
+            if(item is GameValueItem && item.target != "Default") neutral = false
+            item.mapText(check)
+        }
+        return neutral
+    }
+
+    private class Merger(private val analysis: TemplateAnalysis, private val neutral: Set<String>) {
+        private val blocks = analysis.blocks
+        private val flow = analysis.flow
+        private val endsThread = blocks.first() !is Function
+
+        /** The elements that can be removed right now. Removing them could allow removing even more. */
+        fun findRemovable(): Set<Int>? {
+            for([idx, element] in blocks.withIndex()) {
+                if(element !is SelectObject || !flow.reachable[idx]) continue
+                val removable = if(element.action == "Reset") unusedReset(idx) else repeatedSelection(idx, element)
+                if(removable != null) return removable
+            }
+            return null
+        }
+
+        /** A selection that is made again by the next one, along with the reset in between. */
+        private fun repeatedSelection(first: Int, selection: SelectObject): Set<Int>? {
+            if(selection.action !in STABLE_SELECTIONS) return null
+            var reset: Int? = null
+            var idx = first + 1
+            while(idx < flow.end && !isClosing(idx)) {
+                val element = blocks[idx]
+                val next = flow.statementEnd(idx)
+                when {
+                    element is SelectObject && element.action == "Reset" -> if(reset == null) reset = idx else return null
+                    element is SelectObject -> {
+                        if(!selectsSame(first, selection, idx, element)) return null
+                        return setOfNotNull(reset, idx)
+                    }
+                    reset == null -> if(!(idx..<next).all { keepsSelection(it) }) return null
+                    else -> if(!canCross(idx, next, mayReturn = endsThread)) return null
+                }
+                idx = next
+            }
+            return null
+        }
+
+        /** A reset, if whatever comes next would do the same without it. */
+        private fun unusedReset(reset: Int): Set<Int>? {
+            var idx = reset + 1
+            while(idx < flow.end && !isClosing(idx)) {
+                val element = blocks[idx]
+                if(element is SelectObject) {
+                    val replaces = element.action == "Reset" || element.action in STABLE_SELECTIONS && hasNeutralItems(element)
+                    return if(replaces) setOf(reset) else null
+                }
+                val next = flow.statementEnd(idx)
+                if(!canCross(idx, next, mayReturn = endsThread)) return null
+                idx = next
+            }
+            return if(endsThread && flow.fallsThroughToEnd(idx)) setOf(reset) else null
+        }
+
+        private fun isClosing(idx: Int): Boolean =
+            blocks[idx].let { it is Bracket && it.direction == Bracket.Direction.CLOSE }
+
+        /** Whether the same targets are still selected after the element, and would be found again. */
+        private fun keepsSelection(idx: Int): Boolean = when(val element = blocks[idx]) {
+            is SelectObject -> false
+            is CallFunction -> element.data in neutral
+            // Players could leave while the thread is waiting.
+            is Control -> element.action in JUMPS || element.action == "End"
+            is SetVariable -> !analysis.effects.isOpaque(element)
+            else -> true
+        }
+
+        /** Whether a statement does the same thing with any selection, and always continues after it. */
+        private fun canCross(start: Int, end: Int, mayReturn: Boolean): Boolean = (start..<end).all { idx ->
+            val element = blocks[idx]
+            isNeutral(element, analysis.effects, neutral) && (element !is Control || when(element.action) {
+                "StopRepeat", "Skip" -> flow.enclosingRepeat[idx] >= start
+                "Return" -> mayReturn
+                else -> true
+            })
+        }
+
+        // ---- comparing selections ----
+
+        private fun selectsSame(first: Int, a: SelectObject, second: Int, b: SelectObject): Boolean {
+            if(a.action != b.action || a.subAction != b.subAction) return false
+            val left = a.arguments().map { it.item }
+            val right = b.arguments().map { it.item }
+            return left.isNotEmpty() && left.size == right.size && left.indices.all { arg ->
+                val value = resolve(left[arg], first)
+                value != null && value == resolve(right[arg], second) &&
+                        (!value.isLineVar() || (first..second).none { value.data in analysis.writes[it] })
+            }
+        }
+
+        /** What an item stands for at a certain element, or null if that could change without setting a variable. */
+        private fun resolve(item: VarItem, idx: Int): VarItem? = when {
+            item is StringItem || item is NumberItem -> {
+                var constant = true
+                item.mapText { if('%' in it) constant = false; it }
+                item.takeIf { constant }
+            }
+            // The event is always about the same player or entity.
+            item is GameValueItem -> item.takeIf {
+                it.type.trim() == "UUID" && it.target == "Default" && !analysis.selectionBefore[idx]
+            }
+            item.isLineVar() -> {
+                val written = analysis.mentions[item.data].orEmpty().filter { item.data in analysis.writes[it] }
+                val definition = written.singleOrNull()?.takeIf { it < idx && idx < flow.scopeEnd(it) }
+                val source = definition?.let { analysis.effects.copy(blocks[it])?.second }
+                val isParameter = analysis.parameters.any { it.name == item.data }
+                val resolved = if(source == null || isParameter) null else resolve(source, definition)
+                // The source could have changed since then, unless it's a constant.
+                if(resolved != null && !resolved.isLineVar()) resolved else item
+            }
+            else -> null
+        }
+    }
+}
