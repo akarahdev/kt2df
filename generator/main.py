@@ -155,6 +155,16 @@ class Plural(Slot):
                     self
                 ))
             options.append(current_choice)
+
+        options.append([FuncParam(
+            self.id,
+            f"plural_{self.id}_listref",
+            f"LIST",
+            f"pl",
+            False,
+            self
+        )])
+
         return options
 
 @dataclass

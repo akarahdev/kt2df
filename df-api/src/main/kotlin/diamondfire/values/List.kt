@@ -15,26 +15,26 @@ fun <T> listOf(): List<T> {
     return dfList
 }
 
-fun <T> listOf(v1: Text): List<T> {
+fun <T> listOf(v1: T): List<T> {
     val dfList: List<T> = phantom()
     SET_VARIABLE_CreateList_svp1(dfList, v1)
     return dfList
 }
 
-fun <T> listOf(v1: Text, v2: Text): List<T> {
+fun <T> listOf(v1: T, v2: T): List<T> {
     val dfList: List<T> = phantom()
     SET_VARIABLE_CreateList_svp2p2(dfList, v1, v2)
     return dfList
 }
 
-fun <T> listOf(v1: Text, v2: Text, v3: Text): List<T> {
+fun <T> listOf(v1: T, v2: T, v3: T): List<T> {
     val dfList: List<T> = phantom()
     SET_VARIABLE_CreateList_svp2p2(dfList, v1, v2)
     SET_VARIABLE_AppendValue_svp1(dfList, v3)
     return dfList
 }
 
-fun <T> listOf(v1: Text, v2: Text, v3: Text, v4: Text): List<T> {
+fun <T> listOf(v1: T, v2: T, v3: T, v4: T): List<T> {
     val dfList: List<T> = phantom()
     SET_VARIABLE_CreateList_svp2p2(dfList, v1, v2)
     SET_VARIABLE_AppendValue_svp2p2(dfList, v3, v4)

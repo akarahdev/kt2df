@@ -57,21 +57,11 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
-    register("diamondfire.intrinsics.codeblocks.IF_ENTITY__StandingOn__p1") {
-        ifEntity(" StandingOn ", args {
-            plural("0", listOf(params[0]))
-        })
-    }
-
-    register("diamondfire.intrinsics.codeblocks.IF_ENTITY__StandingOn__p2p2") {
-        ifEntity(" StandingOn ", args {
-            plural("0", listOf(params[0], params[1]))
-        })
-    }
-
-    register("diamondfire.intrinsics.codeblocks.IF_ENTITY__StandingOn__p3p3p3") {
-        ifEntity(" StandingOn ", args {
-            plural("0", listOf(params[0], params[1], params[2]))
+    register("diamondfire.intrinsics.codeblocks.IF_ENTITY_IsNear_tplsn") {
+        ifEntity("IsNear", args {
+            singleton("0", blockTag("Shape", "Sphere", params[0], 26))
+            plural("1", listOf(params[1]))
+            singleton("2", params[2])
         })
     }
 
@@ -90,6 +80,36 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.IF_ENTITY__StandingOn__p3p3p3") {
         ifEntity(" StandingOn ", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_ENTITY__StandingOn__pl") {
+        ifEntity(" StandingOn ", args {
+            plural("0", listOf(params[0]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_ENTITY__StandingOn__p1") {
+        ifEntity(" StandingOn ", args {
+            plural("0", listOf(params[0]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_ENTITY__StandingOn__p2p2") {
+        ifEntity(" StandingOn ", args {
+            plural("0", listOf(params[0], params[1]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_ENTITY__StandingOn__p3p3p3") {
+        ifEntity(" StandingOn ", args {
+            plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_ENTITY__StandingOn__pl") {
+        ifEntity(" StandingOn ", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -113,6 +133,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.IF_ENTITY_IsType_p3p3p3") {
         ifEntity("IsType", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_ENTITY_IsType_pl") {
+        ifEntity("IsType", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -152,6 +178,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_ENTITY__IsRiding__tpl") {
+        ifEntity(" IsRiding ", args {
+            singleton("0", blockTag("Ignore Formatting", "True", params[0], 26))
+            plural("0", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_ENTITY__IsRiding__tp1") {
         ifEntity(" IsRiding ", args {
             singleton("0", blockTag("Ignore Formatting", "True", params[0], 26))
@@ -170,6 +203,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         ifEntity(" IsRiding ", args {
             singleton("0", blockTag("Ignore Formatting", "True", params[0], 26))
             plural("0", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_ENTITY__IsRiding__tpl") {
+        ifEntity(" IsRiding ", args {
+            singleton("0", blockTag("Ignore Formatting", "True", params[0], 26))
+            plural("0", listOf(params[1]))
         })
     }
 
@@ -202,6 +242,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_ENTITY_IsHitboxNear_tplsn") {
+        ifEntity("IsHitboxNear", args {
+            singleton("0", blockTag("Shape", "Sphere", params[0], 26))
+            plural("1", listOf(params[1]))
+            singleton("2", params[2])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_ENTITY_HasPotion_ttp1") {
         ifEntity("HasPotion", args {
             singleton("0", blockTag("Check Properties", "None", params[0], 25))
@@ -226,6 +274,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_ENTITY_HasPotion_ttpl") {
+        ifEntity("HasPotion", args {
+            singleton("0", blockTag("Check Properties", "None", params[0], 25))
+            singleton("1", blockTag("Check Mode", "Has any effect", params[1], 26))
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_ENTITY_NameEquals_tp1") {
         ifEntity("NameEquals", args {
             singleton("0", blockTag("Ignore Formatting", "True", params[0], 26))
@@ -244,6 +300,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         ifEntity("NameEquals", args {
             singleton("0", blockTag("Ignore Formatting", "True", params[0], 26))
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_ENTITY_NameEquals_tpl") {
+        ifEntity("NameEquals", args {
+            singleton("0", blockTag("Ignore Formatting", "True", params[0], 26))
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -280,6 +343,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", blockTag("Text Value Merging", "No spaces", params[0], 26))
             singleton("1", params[1])
             plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_String_tsvpl") {
+        setVar("String", args {
+            singleton("0", blockTag("Text Value Merging", "No spaces", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -337,6 +408,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_AppendValue_svpl") {
+        setVar("AppendValue", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetUseCooldown_svsisn") {
         setVar("SetUseCooldown", args {
             singleton("0", params[0])
@@ -390,6 +468,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_plus_svpl") {
+        setVar("+", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_minus_svp2p2") {
         setVar("-", args {
             singleton("0", params[0])
@@ -408,6 +493,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         setVar("-", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_minus_svpl") {
+        setVar("-", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -457,6 +549,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_slash_tsvpl") {
+        setVar("/", args {
+            singleton("0", blockTag("Division Mode", "Default", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_DestructureList_slp1") {
         setVar("DestructureList", args {
             singleton("0", params[0])
@@ -475,6 +575,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         setVar("DestructureList", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_DestructureList_slpl") {
+        setVar("DestructureList", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -553,6 +660,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", blockTag("Signed", "True", params[0], 26))
             singleton("1", params[1])
             plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_Base64Decode_tsvpl") {
+        setVar("Base64Decode", args {
+            singleton("0", blockTag("Signed", "True", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -653,6 +768,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_Average_svpl") {
+        setVar("Average", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_ClampLoc_tsvslslsl") {
         setVar("ClampLoc", args {
             singleton("0", blockTag("Coordinates", "All coordinates", params[0], 26))
@@ -705,6 +827,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         setVar("x", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_x_svpl") {
+        setVar("x", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -985,6 +1114,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE__SetItemName__svsipl") {
+        setVar(" SetItemName ", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetLodestoneLoc_tsvsisl") {
         setVar("SetLodestoneLoc", args {
             singleton("0", blockTag("Require Lodestone at Location", "False", params[0], 26))
@@ -1073,6 +1210,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         setVar("SubtractVectors", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SubtractVectors_svpl") {
+        setVar("SubtractVectors", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -1206,6 +1350,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetCrossbowProj_svsipl") {
+        setVar("SetCrossbowProj", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_MaxNumber_svp1") {
         setVar("MaxNumber", args {
             singleton("0", params[0])
@@ -1224,6 +1376,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         setVar("MaxNumber", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_MaxNumber_svpl") {
+        setVar("MaxNumber", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -1401,6 +1560,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_pluseq_svpl") {
+        setVar("+=", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE__GetPotionType__svsp") {
         setVar(" GetPotionType ", args {
             singleton("0", params[0])
@@ -1459,6 +1625,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         setVar("GzipCompress", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_GzipCompress_svpl") {
+        setVar("GzipCompress", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -1557,6 +1730,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_minuseq_svpl") {
+        setVar("-=", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_GetItemTag_svsist") {
         setVar("GetItemTag", args {
             singleton("0", params[0])
@@ -1583,6 +1763,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         setVar("AppendList", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_AppendList_svpl") {
+        setVar("AppendList", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -1761,6 +1948,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_HiddenComponents_tsvsipl") {
+        setVar("HiddenComponents", args {
+            singleton("0", blockTag("Hiding Mode", "Hide all", params[0], 26))
+            singleton("1", params[1])
+            singleton("2", params[2])
+            plural("3", listOf(params[3]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_GetItemModel_svsi") {
         setVar("GetItemModel", args {
             singleton("0", params[0])
@@ -1800,6 +1996,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("1", blockTag("Charset", "UTF-8", params[1], 25))
             singleton("2", params[2])
             plural("3", listOf(params[3], params[4], params[5]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_BytesToString_ttsvpl") {
+        setVar("BytesToString", args {
+            singleton("0", blockTag("Signed", "True", params[0], 26))
+            singleton("1", blockTag("Charset", "UTF-8", params[1], 25))
+            singleton("2", params[2])
+            plural("3", listOf(params[3]))
         })
     }
 
@@ -1894,6 +2099,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetBundleItems_svpl") {
+        setVar("SetBundleItems", args {
+            singleton("0", params[0])
+            plural("0", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemCdGroup_svstsi") {
         setVar("SetItemCdGroup", args {
             singleton("0", params[0])
@@ -1942,6 +2154,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", blockTag("Match Requirement", "Full word(s) in name", params[0], 25))
             singleton("1", blockTag("Ignore Case", "False", params[1], 26))
             plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_PurgeVars_ttpl") {
+        setVar("PurgeVars", args {
+            singleton("0", blockTag("Match Requirement", "Full word(s) in name", params[0], 25))
+            singleton("1", blockTag("Ignore Case", "False", params[1], 26))
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -2040,6 +2260,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_GetCenterLoc_svpl") {
+        setVar("GetCenterLoc", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE__SetPotionType__svspst") {
         setVar(" SetPotionType ", args {
             singleton("0", params[0])
@@ -2085,6 +2312,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", blockTag("Signed", "True", params[0], 26))
             singleton("1", params[1])
             plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_GzipDecompress_tsvpl") {
+        setVar("GzipDecompress", args {
+            singleton("0", blockTag("Signed", "True", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -2172,6 +2407,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         setVar("MinNumber", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_MinNumber_svpl") {
+        setVar("MinNumber", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -2395,6 +2637,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetCanDestroy_svsipl") {
+        setVar("SetCanDestroy", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE__GetItemLore__svsi") {
         setVar(" GetItemLore ", args {
             singleton("0", params[0])
@@ -2420,6 +2670,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         setVar("RemoveListIndex", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_RemoveListIndex_svpl") {
+        setVar("RemoveListIndex", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -2463,6 +2720,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         setVar("Base64Encode", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_Base64Encode_svpl") {
+        setVar("Base64Encode", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -2533,6 +2797,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("1", params[1])
             singleton("2", params[2])
             plural("3", listOf(params[3], params[4], params[5]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetModelDataNums_tsvsipl") {
+        setVar("SetModelDataNums", args {
+            singleton("0", blockTag("Model Value Type", "Floats", params[0], 26))
+            singleton("1", params[1])
+            singleton("2", params[2])
+            plural("3", listOf(params[3]))
         })
     }
 
@@ -2643,6 +2916,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetModelDataStrs_svsipl") {
+        setVar("SetModelDataStrs", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_AddItemEnchant_svsistsn") {
         setVar("AddItemEnchant", args {
             singleton("0", params[0])
@@ -2679,6 +2960,16 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("2", params[2])
             singleton("3", params[3])
             plural("0", listOf(params[4], params[5], params[6]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_AddItemToolRule_tsvsisnpl") {
+        setVar("AddItemToolRule", args {
+            singleton("0", blockTag("Correct Tool for Loot", "True", params[0], 26))
+            singleton("1", params[1])
+            singleton("2", params[2])
+            singleton("3", params[3])
+            plural("0", listOf(params[4]))
         })
     }
 
@@ -2750,6 +3041,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_RemoveString_tsvstpl") {
+        setVar("RemoveString", args {
+            singleton("0", blockTag("Regular Expressions", "Disable", params[0], 26))
+            singleton("1", params[1])
+            singleton("2", params[2])
+            plural("3", listOf(params[3]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_RemoveItemTag_svsist") {
         setVar("RemoveItemTag", args {
             singleton("0", params[0])
@@ -2813,6 +3113,19 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_DialogInputOption_tsvstscsnstp1pl") {
+        setVar("DialogInputOption", args {
+            singleton("0", blockTag("Show Label", "True", params[0], 26))
+            singleton("1", params[1])
+            singleton("2", params[2])
+            singleton("3", params[3])
+            singleton("4", params[4])
+            singleton("5", params[5])
+            plural("6", listOf(params[6]))
+            plural("7", listOf(params[7]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_DialogInputOption_tsvstscsnstp2p2p1") {
         setVar("DialogInputOption", args {
             singleton("0", blockTag("Show Label", "True", params[0], 26))
@@ -2852,6 +3165,19 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_DialogInputOption_tsvstscsnstp2p2pl") {
+        setVar("DialogInputOption", args {
+            singleton("0", blockTag("Show Label", "True", params[0], 26))
+            singleton("1", params[1])
+            singleton("2", params[2])
+            singleton("3", params[3])
+            singleton("4", params[4])
+            singleton("5", params[5])
+            plural("6", listOf(params[6], params[7]))
+            plural("7", listOf(params[8]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_DialogInputOption_tsvstscsnstp3p3p3p1") {
         setVar("DialogInputOption", args {
             singleton("0", blockTag("Show Label", "True", params[0], 26))
@@ -2888,6 +3214,71 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("5", params[5])
             plural("6", listOf(params[6], params[7], params[8]))
             plural("7", listOf(params[9], params[10], params[11]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_DialogInputOption_tsvstscsnstp3p3p3pl") {
+        setVar("DialogInputOption", args {
+            singleton("0", blockTag("Show Label", "True", params[0], 26))
+            singleton("1", params[1])
+            singleton("2", params[2])
+            singleton("3", params[3])
+            singleton("4", params[4])
+            singleton("5", params[5])
+            plural("6", listOf(params[6], params[7], params[8]))
+            plural("7", listOf(params[9]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_DialogInputOption_tsvstscsnstplp1") {
+        setVar("DialogInputOption", args {
+            singleton("0", blockTag("Show Label", "True", params[0], 26))
+            singleton("1", params[1])
+            singleton("2", params[2])
+            singleton("3", params[3])
+            singleton("4", params[4])
+            singleton("5", params[5])
+            plural("6", listOf(params[6]))
+            plural("7", listOf(params[7]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_DialogInputOption_tsvstscsnstplp2p2") {
+        setVar("DialogInputOption", args {
+            singleton("0", blockTag("Show Label", "True", params[0], 26))
+            singleton("1", params[1])
+            singleton("2", params[2])
+            singleton("3", params[3])
+            singleton("4", params[4])
+            singleton("5", params[5])
+            plural("6", listOf(params[6]))
+            plural("7", listOf(params[7], params[8]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_DialogInputOption_tsvstscsnstplp3p3p3") {
+        setVar("DialogInputOption", args {
+            singleton("0", blockTag("Show Label", "True", params[0], 26))
+            singleton("1", params[1])
+            singleton("2", params[2])
+            singleton("3", params[3])
+            singleton("4", params[4])
+            singleton("5", params[5])
+            plural("6", listOf(params[6]))
+            plural("7", listOf(params[7], params[8], params[9]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_DialogInputOption_tsvstscsnstplpl") {
+        setVar("DialogInputOption", args {
+            singleton("0", blockTag("Show Label", "True", params[0], 26))
+            singleton("1", params[1])
+            singleton("2", params[2])
+            singleton("3", params[3])
+            singleton("4", params[4])
+            singleton("5", params[5])
+            plural("6", listOf(params[6]))
+            plural("7", listOf(params[7]))
         })
     }
 
@@ -2989,6 +3380,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetBookText_svsipl") {
+        setVar("SetBookText", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            plural("0", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_RandomValue_svp1") {
         setVar("RandomValue", args {
             singleton("0", params[0])
@@ -3007,6 +3406,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         setVar("RandomValue", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_RandomValue_svpl") {
+        setVar("RandomValue", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -3157,6 +3563,16 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_GetBucketVars_svsvststpl") {
+        setVar("GetBucketVars", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            singleton("2", params[2])
+            singleton("3", params[3])
+            plural("4", listOf(params[4]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_AddVectors_svp1") {
         setVar("AddVectors", args {
             singleton("0", params[0])
@@ -3175,6 +3591,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         setVar("AddVectors", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_AddVectors_svpl") {
+        setVar("AddVectors", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -3274,6 +3697,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_StyledText_ttsvpl") {
+        setVar("StyledText", args {
+            singleton("0", blockTag("Text Value Merging", "No spaces", params[0], 26))
+            singleton("1", blockTag("Inherit Styles", "True", params[1], 25))
+            singleton("2", params[2])
+            plural("3", listOf(params[3]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_GetMiniMessageExpr_svsc") {
         setVar("GetMiniMessageExpr", args {
             singleton("0", params[0])
@@ -3313,6 +3745,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE__SetItemLore__svsipl") {
+        setVar(" SetItemLore ", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            plural("0", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemEffects_svsip1") {
         setVar("SetItemEffects", args {
             singleton("0", params[0])
@@ -3337,6 +3777,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemEffects_svsipl") {
+        setVar("SetItemEffects", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_CreateList_sv") {
         setVar("CreateList", args {
             singleton("0", params[0])
@@ -3354,6 +3802,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         setVar("CreateList", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_CreateList_svpl") {
+        setVar("CreateList", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -3446,6 +3901,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_AddItemLore_svsipl") {
+        setVar("AddItemLore", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_DialogInputRange_svstscsnsnsnsnsnst") {
         setVar("DialogInputRange", args {
             singleton("0", params[0])
@@ -3509,6 +3972,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_TranslateColors_tsvpl") {
+        setVar("TranslateColors", args {
+            singleton("0", blockTag("Translation Type", "From & to color", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_GetAllItemTags_svsi") {
         setVar("GetAllItemTags", args {
             singleton("0", params[0])
@@ -3537,6 +4008,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", blockTag("Items to remove", "All Matches", params[0], 26))
             singleton("1", params[1])
             plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_RemoveListValue_tsvpl") {
+        setVar("RemoveListValue", args {
+            singleton("0", blockTag("Items to remove", "All Matches", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -3593,6 +4072,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", params[0])
             singleton("1", params[1])
             plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetCanPlaceOn_svsipl") {
+        setVar("SetCanPlaceOn", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -3717,6 +4204,17 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.CONTROL_PrintDebug_tttttpl") {
+        control("PrintDebug", args {
+            singleton("0", blockTag("Permission", "Developer", params[0], 22))
+            singleton("1", blockTag("Text Value Merging", "Add Spaces", params[1], 23))
+            singleton("2", blockTag("Highlighting", "None", params[2], 24))
+            singleton("3", blockTag("Sound", "Default", params[3], 25))
+            singleton("4", blockTag("Message Style", "Debug", params[4], 26))
+            plural("5", listOf(params[5]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.CONTROL_ReturnNTimes_") {
         control("ReturnNTimes", args {
         })
@@ -3763,6 +4261,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetHotbar_pl") {
+        playerAction("SetHotbar", args {
+            plural("0", listOf(params[0]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetReducedDebug_t") {
         playerAction("SetReducedDebug", args {
             singleton("0", blockTag("Reduced Debug Info Enabled", "Enable", params[0], 26))
@@ -3793,6 +4297,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         playerAction("GiveItems", args {
             plural("0", listOf(params[0], params[1], params[2]))
             singleton("1", params[3])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_GiveItems_plsn") {
+        playerAction("GiveItems", args {
+            plural("0", listOf(params[0]))
+            singleton("1", params[1])
         })
     }
 
@@ -3838,6 +4349,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_Particle_plsl") {
+        playerAction("Particle", args {
+            plural("0", listOf(params[0]))
+            singleton("1", params[1])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_AddInvRow_tp1") {
         playerAction("AddInvRow", args {
             singleton("0", blockTag("New Row Position", "Bottom row", params[0], 26))
@@ -3856,6 +4374,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         playerAction("AddInvRow", args {
             singleton("0", blockTag("New Row Position", "Bottom row", params[0], 26))
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_AddInvRow_tpl") {
+        playerAction("AddInvRow", args {
+            singleton("0", blockTag("New Row Position", "Bottom row", params[0], 26))
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -3888,6 +4413,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetInventory_p3p3p3") {
         playerAction("SetInventory", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetInventory_pl") {
+        playerAction("SetInventory", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -4034,6 +4565,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_DisableBlocks_pl") {
+        playerAction("DisableBlocks", args {
+            plural("0", listOf(params[0]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetScoreObj_sc") {
         playerAction("SetScoreObj", args {
             singleton("0", params[0])
@@ -4082,6 +4619,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_ClearItems_p3p3p3") {
         playerAction("ClearItems", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_ClearItems_pl") {
+        playerAction("ClearItems", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -4233,6 +4776,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_ActionBar_ttpl") {
+        playerAction("ActionBar", args {
+            singleton("0", blockTag("Text Value Merging", "No spaces", params[0], 26))
+            singleton("1", blockTag("Inherit Styles", "True", params[1], 25))
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetChatTag_p1") {
         playerAction("SetChatTag", args {
             plural("0", listOf(params[0]))
@@ -4248,6 +4799,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetChatTag_p3p3p3") {
         playerAction("SetChatTag", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetChatTag_pl") {
+        playerAction("SetChatTag", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -4288,6 +4845,16 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_DisplaySignText_tttslpl") {
+        playerAction("DisplaySignText", args {
+            singleton("0", blockTag("Sign Side", "Front", params[0], 24))
+            singleton("1", blockTag("Text Color", "Black", params[1], 25))
+            singleton("2", blockTag("Glowing", "Disable", params[2], 26))
+            singleton("3", params[3])
+            plural("4", listOf(params[4]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_ExpandInv_p1") {
         playerAction("ExpandInv", args {
             plural("0", listOf(params[0]))
@@ -4303,6 +4870,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_ExpandInv_p3p3p3") {
         playerAction("ExpandInv", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_ExpandInv_pl") {
+        playerAction("ExpandInv", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -4351,6 +4924,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_PlaySound_tplsl") {
+        playerAction("PlaySound", args {
+            singleton("0", blockTag("Sound Source", "Master", params[0], 26))
+            plural("1", listOf(params[1]))
+            singleton("2", params[2])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetCompass_sl") {
         playerAction("SetCompass", args {
             singleton("0", params[0])
@@ -4379,6 +4960,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_EnableBlocks_p3p3p3") {
         playerAction("EnableBlocks", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_EnableBlocks_pl") {
+        playerAction("EnableBlocks", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -4443,6 +5030,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_RemovePotion_pl") {
+        playerAction("RemovePotion", args {
+            plural("0", listOf(params[0]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_DisplayFracture_tp1sn") {
         playerAction("DisplayFracture", args {
             singleton("0", blockTag("Overwrite Previous Fracture", "True", params[0], 26))
@@ -4467,6 +5060,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_DisplayFracture_tplsn") {
+        playerAction("DisplayFracture", args {
+            singleton("0", blockTag("Overwrite Previous Fracture", "True", params[0], 26))
+            plural("1", listOf(params[1]))
+            singleton("2", params[2])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetEntityHidden_ttp1") {
         playerAction("SetEntityHidden", args {
             singleton("0", blockTag("Hidden", "Enable", params[0], 26))
@@ -4488,6 +5089,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", blockTag("Hidden", "Enable", params[0], 26))
             singleton("1", blockTag("Ignore Formatting", "True", params[1], 25))
             plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetEntityHidden_ttpl") {
+        playerAction("SetEntityHidden", args {
+            singleton("0", blockTag("Hidden", "Enable", params[0], 26))
+            singleton("1", blockTag("Ignore Formatting", "True", params[1], 25))
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -4546,6 +5155,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SendMessageSeq_tplsn") {
+        playerAction("SendMessageSeq", args {
+            singleton("0", blockTag("Alignment Mode", "Regular", params[0], 26))
+            plural("1", listOf(params[1]))
+            singleton("2", params[2])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetNamePrefix_tp1") {
         playerAction("SetNamePrefix", args {
             singleton("0", blockTag("Text Type", "Prefix", params[0], 26))
@@ -4564,6 +5181,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         playerAction("SetNamePrefix", args {
             singleton("0", blockTag("Text Type", "Prefix", params[0], 26))
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetNamePrefix_tpl") {
+        playerAction("SetNamePrefix", args {
+            singleton("0", blockTag("Text Type", "Prefix", params[0], 26))
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -4661,6 +5285,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("1", blockTag("Ignore Formatting", "True", params[1], 25))
             plural("2", listOf(params[2], params[3], params[4]))
             singleton("3", params[5])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_PlayEntitySound_ttplst") {
+        playerAction("PlayEntitySound", args {
+            singleton("0", blockTag("Sound Source", "Master", params[0], 26))
+            singleton("1", blockTag("Ignore Formatting", "True", params[1], 25))
+            plural("2", listOf(params[2]))
+            singleton("3", params[3])
         })
     }
 
@@ -4789,6 +5422,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetTabListInfo_tttpl") {
+        playerAction("SetTabListInfo", args {
+            singleton("0", blockTag("Player List Field", "Header", params[0], 26))
+            singleton("1", blockTag("Text Value Merging", "No spaces", params[1], 25))
+            singleton("2", blockTag("Inherit Styles", "True", params[2], 24))
+            plural("3", listOf(params[3]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_PromptPurchase_st") {
         playerAction("PromptPurchase", args {
             singleton("0", params[0])
@@ -4899,6 +5541,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_DisplayBlock_sbslslpl") {
+        playerAction("DisplayBlock", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            singleton("2", params[2])
+            plural("3", listOf(params[3]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_RideEntity_tst") {
         playerAction("RideEntity", args {
             singleton("0", blockTag("Ignore Formatting", "True", params[0], 26))
@@ -4935,6 +5586,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         playerAction(" SetInvName ", args {
             singleton("0", blockTag("Alignment Mode", "Regular", params[0], 26))
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION__SetInvName__tpl") {
+        playerAction(" SetInvName ", args {
+            singleton("0", blockTag("Alignment Mode", "Regular", params[0], 26))
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -5013,6 +5671,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_ReplaceItems_plsisn") {
+        playerAction("ReplaceItems", args {
+            plural("0", listOf(params[0]))
+            singleton("1", params[1])
+            singleton("2", params[2])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SendMessage_ttt") {
         playerAction("SendMessage", args {
             singleton("0", blockTag("Alignment Mode", "Regular", params[0], 26))
@@ -5036,6 +5702,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("1", blockTag("Text Value Merging", "Add spaces", params[1], 25))
             singleton("2", blockTag("Inherit Styles", "True", params[2], 24))
             plural("3", listOf(params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SendMessage_tttpl") {
+        playerAction("SendMessage", args {
+            singleton("0", blockTag("Alignment Mode", "Regular", params[0], 26))
+            singleton("1", blockTag("Text Value Merging", "Add spaces", params[1], 25))
+            singleton("2", blockTag("Inherit Styles", "True", params[2], 24))
+            plural("3", listOf(params[3]))
         })
     }
 
@@ -5070,6 +5745,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             plural("1", listOf(params[1], params[2], params[3]))
             singleton("2", params[4])
             singleton("3", params[5])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_PlaySoundSeq_tplsnsl") {
+        playerAction("PlaySoundSeq", args {
+            singleton("0", blockTag("Sound Source", "Master", params[0], 26))
+            plural("1", listOf(params[1]))
+            singleton("2", params[2])
+            singleton("3", params[3])
         })
     }
 
@@ -5120,6 +5804,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         playerAction("SetPostEffects", args {
             singleton("0", blockTag("Effect Mode", "Set", params[0], 26))
             plural("1", listOf(params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetPostEffects_tpl") {
+        playerAction("SetPostEffects", args {
+            singleton("0", blockTag("Effect Mode", "Set", params[0], 26))
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -5191,6 +5882,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_GivePotion_tttpl") {
+        playerAction("GivePotion", args {
+            singleton("0", blockTag("Show Icon", "True", params[0], 24))
+            singleton("1", blockTag("Overwrite Effect", "True", params[1], 25))
+            singleton("2", blockTag("Effect Particles", "Regular", params[2], 26))
+            plural("3", listOf(params[3]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_RemoveItems_p1") {
         playerAction("RemoveItems", args {
             plural("0", listOf(params[0]))
@@ -5206,6 +5906,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_RemoveItems_p3p3p3") {
         playerAction("RemoveItems", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_RemoveItems_pl") {
+        playerAction("RemoveItems", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -5307,6 +6013,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_ShowInv_pl") {
+        playerAction("ShowInv", args {
+            plural("0", listOf(params[0]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetFoodLevel_sn") {
         playerAction("SetFoodLevel", args {
             singleton("0", params[0])
@@ -5360,6 +6072,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         playerAction("StopSound", args {
             singleton("0", blockTag("Sound Source", "Master", params[0], 26))
             plural("1", listOf(params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.PLAYER_ACTION_StopSound_tpl") {
+        playerAction("StopSound", args {
+            singleton("0", blockTag("Sound Source", "Master", params[0], 26))
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -5624,6 +6343,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         entityAction("BDisplayBlock", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.ENTITY_ACTION_BDisplayBlock_sbpl") {
+        entityAction("BDisplayBlock", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -5909,6 +6635,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.ENTITY_ACTION_RemovePotion_p3p3p3") {
         entityAction("RemovePotion", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.ENTITY_ACTION_RemovePotion_pl") {
+        entityAction("RemovePotion", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -6330,6 +7062,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.ENTITY_ACTION_DisplayMatrix_pl") {
+        entityAction("DisplayMatrix", args {
+            plural("0", listOf(params[0]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.ENTITY_ACTION_SetWolfSoundType_t") {
         entityAction("SetWolfSoundType", args {
             singleton("0", blockTag("Wolf Sound Type", "Angry", params[0], 26))
@@ -6473,6 +7211,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", blockTag("Overwrite Effect", "True", params[0], 25))
             singleton("1", blockTag("Effect Particles", "Regular", params[1], 26))
             plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.ENTITY_ACTION_GivePotion_ttpl") {
+        entityAction("GivePotion", args {
+            singleton("0", blockTag("Overwrite Effect", "True", params[0], 25))
+            singleton("1", blockTag("Effect Particles", "Regular", params[1], 26))
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -6691,6 +7437,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.ENTITY_ACTION_TDisplayText_ttpl") {
+        entityAction("TDisplayText", args {
+            singleton("0", blockTag("Text Value Merging", "No spaces", params[0], 26))
+            singleton("1", blockTag("Inherit Styles", "True", params[1], 25))
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.ENTITY_ACTION_SetHorseJump_sn") {
         entityAction("SetHorseJump", args {
             singleton("0", params[0])
@@ -6742,6 +7496,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_HasRoomForItem_ttpl") {
+        ifPlayer("HasRoomForItem", args {
+            singleton("0", blockTag("Check Mode", "Has Room for Any Item", params[0], 26))
+            singleton("1", blockTag("Checked Slots", "Main inventory", params[1], 25))
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER_IsUsingItem_p1") {
         ifPlayer("IsUsingItem", args {
             plural("0", listOf(params[0]))
@@ -6757,6 +7519,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER_IsUsingItem_p3p3p3") {
         ifPlayer("IsUsingItem", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_IsUsingItem_pl") {
+        ifPlayer("IsUsingItem", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -6781,6 +7549,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_HasItem_tpl") {
+        ifPlayer("HasItem", args {
+            singleton("0", blockTag("Check Mode", "Has Any Item", params[0], 26))
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER_IsWearing_tp1") {
         ifPlayer("IsWearing", args {
             singleton("0", blockTag("Check Mode", "Is Wearing Some", params[0], 26))
@@ -6799,6 +7574,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         ifPlayer("IsWearing", args {
             singleton("0", blockTag("Check Mode", "Is Wearing Some", params[0], 26))
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_IsWearing_tpl") {
+        ifPlayer("IsWearing", args {
+            singleton("0", blockTag("Check Mode", "Is Wearing Some", params[0], 26))
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -6826,6 +7608,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_IsNear_tplsn") {
+        ifPlayer("IsNear", args {
+            singleton("0", blockTag("Shape", "Sphere", params[0], 26))
+            plural("1", listOf(params[1]))
+            singleton("2", params[2])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER_CursorItem_p1") {
         ifPlayer("CursorItem", args {
             plural("0", listOf(params[0]))
@@ -6841,6 +7631,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER_CursorItem_p3p3p3") {
         ifPlayer("CursorItem", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_CursorItem_pl") {
+        ifPlayer("CursorItem", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -6871,6 +7667,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_MenuSlotEquals_p1pl") {
+        ifPlayer("MenuSlotEquals", args {
+            plural("0", listOf(params[0]))
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER_MenuSlotEquals_p2p2p1") {
         ifPlayer("MenuSlotEquals", args {
             plural("0", listOf(params[0], params[1]))
@@ -6892,6 +7695,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_MenuSlotEquals_p2p2pl") {
+        ifPlayer("MenuSlotEquals", args {
+            plural("0", listOf(params[0], params[1]))
+            plural("1", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER_MenuSlotEquals_p3p3p3p1") {
         ifPlayer("MenuSlotEquals", args {
             plural("0", listOf(params[0], params[1], params[2]))
@@ -6910,6 +7720,41 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         ifPlayer("MenuSlotEquals", args {
             plural("0", listOf(params[0], params[1], params[2]))
             plural("1", listOf(params[3], params[4], params[5]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_MenuSlotEquals_p3p3p3pl") {
+        ifPlayer("MenuSlotEquals", args {
+            plural("0", listOf(params[0], params[1], params[2]))
+            plural("1", listOf(params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_MenuSlotEquals_plp1") {
+        ifPlayer("MenuSlotEquals", args {
+            plural("0", listOf(params[0]))
+            plural("1", listOf(params[1]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_MenuSlotEquals_plp2p2") {
+        ifPlayer("MenuSlotEquals", args {
+            plural("0", listOf(params[0]))
+            plural("1", listOf(params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_MenuSlotEquals_plp3p3p3") {
+        ifPlayer("MenuSlotEquals", args {
+            plural("0", listOf(params[0]))
+            plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_MenuSlotEquals_plpl") {
+        ifPlayer("MenuSlotEquals", args {
+            plural("0", listOf(params[0]))
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -6940,6 +7785,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER__IsRiding__tpl") {
+        ifPlayer(" IsRiding ", args {
+            singleton("0", blockTag("Ignore Formatting", "True", params[0], 26))
+            plural("0", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER__IsRiding__tp1") {
         ifPlayer(" IsRiding ", args {
             singleton("0", blockTag("Ignore Formatting", "True", params[0], 26))
@@ -6958,6 +7810,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         ifPlayer(" IsRiding ", args {
             singleton("0", blockTag("Ignore Formatting", "True", params[0], 26))
             plural("0", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER__IsRiding__tpl") {
+        ifPlayer(" IsRiding ", args {
+            singleton("0", blockTag("Ignore Formatting", "True", params[0], 26))
+            plural("0", listOf(params[1]))
         })
     }
 
@@ -7013,6 +7872,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER__NoItemCooldown__pl") {
+        ifPlayer(" NoItemCooldown ", args {
+            plural("0", listOf(params[0]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER_HasSlotItem_p1p1") {
         ifPlayer("HasSlotItem", args {
             plural("0", listOf(params[0]))
@@ -7031,6 +7896,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         ifPlayer("HasSlotItem", args {
             plural("0", listOf(params[0]))
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_HasSlotItem_p1pl") {
+        ifPlayer("HasSlotItem", args {
+            plural("0", listOf(params[0]))
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -7055,6 +7927,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_HasSlotItem_p2p2pl") {
+        ifPlayer("HasSlotItem", args {
+            plural("0", listOf(params[0], params[1]))
+            plural("1", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER_HasSlotItem_p3p3p3p1") {
         ifPlayer("HasSlotItem", args {
             plural("0", listOf(params[0], params[1], params[2]))
@@ -7073,6 +7952,41 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         ifPlayer("HasSlotItem", args {
             plural("0", listOf(params[0], params[1], params[2]))
             plural("1", listOf(params[3], params[4], params[5]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_HasSlotItem_p3p3p3pl") {
+        ifPlayer("HasSlotItem", args {
+            plural("0", listOf(params[0], params[1], params[2]))
+            plural("1", listOf(params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_HasSlotItem_plp1") {
+        ifPlayer("HasSlotItem", args {
+            plural("0", listOf(params[0]))
+            plural("1", listOf(params[1]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_HasSlotItem_plp2p2") {
+        ifPlayer("HasSlotItem", args {
+            plural("0", listOf(params[0]))
+            plural("1", listOf(params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_HasSlotItem_plp3p3p3") {
+        ifPlayer("HasSlotItem", args {
+            plural("0", listOf(params[0]))
+            plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_HasSlotItem_plpl") {
+        ifPlayer("HasSlotItem", args {
+            plural("0", listOf(params[0]))
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -7110,6 +8024,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_IsLookingAt_tplsn") {
+        ifPlayer("IsLookingAt", args {
+            singleton("0", blockTag("Fluid Mode", "Ignore fluids", params[0], 26))
+            plural("0", listOf(params[1]))
+            singleton("1", params[2])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER_IsLookingAt_tp1") {
         ifPlayer("IsLookingAt", args {
             singleton("0", blockTag("Fluid Mode", "Ignore fluids", params[0], 26))
@@ -7128,6 +8050,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         ifPlayer("IsLookingAt", args {
             singleton("0", blockTag("Fluid Mode", "Ignore fluids", params[0], 26))
             plural("0", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_IsLookingAt_tpl") {
+        ifPlayer("IsLookingAt", args {
+            singleton("0", blockTag("Fluid Mode", "Ignore fluids", params[0], 26))
+            plural("0", listOf(params[1]))
         })
     }
 
@@ -7171,6 +8100,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER__StandingOn__pl") {
+        ifPlayer(" StandingOn ", args {
+            plural("0", listOf(params[0]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER__StandingOn__p1") {
         ifPlayer(" StandingOn ", args {
             plural("0", listOf(params[0]))
@@ -7186,6 +8121,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER__StandingOn__p3p3p3") {
         ifPlayer(" StandingOn ", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER__StandingOn__pl") {
+        ifPlayer(" StandingOn ", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -7221,6 +8162,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_IsHolding_tpl") {
+        ifPlayer("IsHolding", args {
+            singleton("0", blockTag("Hand Slot", "Either hand", params[0], 26))
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER_IsBlocking_") {
         ifPlayer("IsBlocking", args {
         })
@@ -7250,6 +8198,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_IsHitboxNear_tplsn") {
+        ifPlayer("IsHitboxNear", args {
+            singleton("0", blockTag("Shape", "Sphere", params[0], 26))
+            plural("1", listOf(params[1]))
+            singleton("2", params[2])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER_HasPotion_ttp1") {
         ifPlayer("HasPotion", args {
             singleton("0", blockTag("Check Properties", "None", params[0], 25))
@@ -7274,6 +8230,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_HasPotion_ttpl") {
+        ifPlayer("HasPotion", args {
+            singleton("0", blockTag("Check Properties", "None", params[0], 25))
+            singleton("1", blockTag("Check Mode", "Has any effect", params[1], 26))
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER_NameEquals_p1") {
         ifPlayer("NameEquals", args {
             plural("0", listOf(params[0]))
@@ -7289,6 +8253,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.IF_PLAYER_NameEquals_p3p3p3") {
         ifPlayer("NameEquals", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_PLAYER_NameEquals_pl") {
+        ifPlayer("NameEquals", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -7318,6 +8288,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_FillContainer_slpl") {
+        gameAction("FillContainer", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION_BreakBlock_p1") {
         gameAction("BreakBlock", args {
             plural("0", listOf(params[0]))
@@ -7333,6 +8310,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION_BreakBlock_p3p3p3") {
         gameAction("BreakBlock", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_BreakBlock_pl") {
+        gameAction("BreakBlock", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -7405,6 +8388,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_WriteTransaction_sbslslpl") {
+        gameAction("WriteTransaction", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            singleton("2", params[2])
+            plural("3", listOf(params[3]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetWorldTime_sn") {
         gameAction("SetWorldTime", args {
             singleton("0", params[0])
@@ -7435,6 +8427,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetBlockData_tp1pl") {
+        gameAction("SetBlockData", args {
+            singleton("0", blockTag("Overwrite Existing Data", "False", params[0], 26))
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetBlockData_tp2p2p1") {
         gameAction("SetBlockData", args {
             singleton("0", blockTag("Overwrite Existing Data", "False", params[0], 26))
@@ -7459,6 +8459,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetBlockData_tp2p2pl") {
+        gameAction("SetBlockData", args {
+            singleton("0", blockTag("Overwrite Existing Data", "False", params[0], 26))
+            plural("1", listOf(params[1], params[2]))
+            plural("2", listOf(params[3]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetBlockData_tp3p3p3p1") {
         gameAction("SetBlockData", args {
             singleton("0", blockTag("Overwrite Existing Data", "False", params[0], 26))
@@ -7480,6 +8488,46 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", blockTag("Overwrite Existing Data", "False", params[0], 26))
             plural("1", listOf(params[1], params[2], params[3]))
             plural("2", listOf(params[4], params[5], params[6]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetBlockData_tp3p3p3pl") {
+        gameAction("SetBlockData", args {
+            singleton("0", blockTag("Overwrite Existing Data", "False", params[0], 26))
+            plural("1", listOf(params[1], params[2], params[3]))
+            plural("2", listOf(params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetBlockData_tplp1") {
+        gameAction("SetBlockData", args {
+            singleton("0", blockTag("Overwrite Existing Data", "False", params[0], 26))
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetBlockData_tplp2p2") {
+        gameAction("SetBlockData", args {
+            singleton("0", blockTag("Overwrite Existing Data", "False", params[0], 26))
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetBlockData_tplp3p3p3") {
+        gameAction("SetBlockData", args {
+            singleton("0", blockTag("Overwrite Existing Data", "False", params[0], 26))
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetBlockData_tplpl") {
+        gameAction("SetBlockData", args {
+            singleton("0", blockTag("Overwrite Existing Data", "False", params[0], 26))
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -7544,6 +8592,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SpawnItem_tscslpl") {
+        gameAction("SpawnItem", args {
+            singleton("0", blockTag("Apply Item Motion", "True", params[0], 26))
+            singleton("1", params[1])
+            singleton("2", params[2])
+            plural("3", listOf(params[3]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SignColor_tttsl") {
         gameAction("SignColor", args {
             singleton("0", blockTag("Sign Side", "Front", params[0], 24))
@@ -7583,6 +8640,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         gameAction("SetContainer", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetContainer_slpl") {
+        gameAction("SetContainer", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -7668,6 +8732,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", params[0])
             singleton("1", params[1])
             plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SpawnBlockDisp_slsbpl") {
+        gameAction("SpawnBlockDisp", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -7760,6 +8832,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_ClearItems_slpl") {
+        gameAction("ClearItems", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetFurnaceSpeed_slsn") {
         gameAction("SetFurnaceSpeed", args {
             singleton("0", params[0])
@@ -7812,6 +8891,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_BoneMeal_tplsn") {
+        gameAction("BoneMeal", args {
+            singleton("0", blockTag("Show Particles", "True", params[0], 26))
+            plural("1", listOf(params[1]))
+            singleton("2", params[2])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetDifficulty_t") {
         gameAction("SetDifficulty", args {
             singleton("0", blockTag("Difficulty", "Peaceful", params[0], 26))
@@ -7850,6 +8937,16 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", params[2])
             singleton("1", params[3])
             plural("2", listOf(params[4], params[5], params[6]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_FallingBlock_ttslsbpl") {
+        gameAction("FallingBlock", args {
+            singleton("0", blockTag("Hurt Hit Entities", "False", params[0], 26))
+            singleton("1", blockTag("Reform on Impact", "True", params[1], 25))
+            singleton("0", params[2])
+            singleton("1", params[3])
+            plural("2", listOf(params[4]))
         })
     }
 
@@ -7895,6 +8992,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_TickBlock_plsn") {
+        gameAction("TickBlock", args {
+            plural("0", listOf(params[0]))
+            singleton("1", params[1])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION_ReplaceItems_slp1sn") {
         gameAction("ReplaceItems", args {
             singleton("0", params[0])
@@ -7916,6 +9020,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
             singleton("2", params[4])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_ReplaceItems_slplsn") {
+        gameAction("ReplaceItems", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+            singleton("2", params[2])
         })
     }
 
@@ -7991,6 +9103,22 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SpawnMob_ssslsnscplsisisisisisi") {
+        gameAction("SpawnMob", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            singleton("2", params[2])
+            singleton("3", params[3])
+            plural("4", listOf(params[4]))
+            singleton("5", params[5])
+            singleton("6", params[6])
+            singleton("7", params[7])
+            singleton("8", params[8])
+            singleton("9", params[9])
+            singleton("10", params[10])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetBrushableItem_slsi") {
         gameAction("SetBrushableItem", args {
             singleton("0", params[0])
@@ -8038,6 +9166,16 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SpawnPotionCloud_slplscsnsn") {
+        gameAction("SpawnPotionCloud", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+            singleton("2", params[2])
+            singleton("3", params[3])
+            singleton("4", params[4])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION_LaunchProj_spslscsnsn") {
         gameAction("LaunchProj", args {
             singleton("0", params[0])
@@ -8072,6 +9210,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION__SetBlock__sbp1pl") {
+        gameAction(" SetBlock ", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION__SetBlock__sbp2p2p1") {
         gameAction(" SetBlock ", args {
             singleton("0", params[0])
@@ -8096,6 +9242,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION__SetBlock__sbp2p2pl") {
+        gameAction(" SetBlock ", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1], params[2]))
+            plural("2", listOf(params[3]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION__SetBlock__sbp3p3p3p1") {
         gameAction(" SetBlock ", args {
             singleton("0", params[0])
@@ -8117,6 +9271,46 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
             plural("2", listOf(params[4], params[5], params[6]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION__SetBlock__sbp3p3p3pl") {
+        gameAction(" SetBlock ", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1], params[2], params[3]))
+            plural("2", listOf(params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION__SetBlock__sbplp1") {
+        gameAction(" SetBlock ", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION__SetBlock__sbplp2p2") {
+        gameAction(" SetBlock ", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION__SetBlock__sbplp3p3p3") {
+        gameAction(" SetBlock ", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION__SetBlock__sbplpl") {
+        gameAction(" SetBlock ", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -8177,6 +9371,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_RemoveItems_slpl") {
+        gameAction("RemoveItems", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetRegion_sbslslp1") {
         gameAction("SetRegion", args {
             singleton("0", params[0])
@@ -8201,6 +9402,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("1", params[1])
             singleton("2", params[2])
             plural("3", listOf(params[3], params[4], params[5]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SetRegion_sbslslpl") {
+        gameAction("SetRegion", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            singleton("2", params[2])
+            plural("3", listOf(params[3]))
         })
     }
 
@@ -8303,6 +9513,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SpawnTextDisplay_ttslpl") {
+        gameAction("SpawnTextDisplay", args {
+            singleton("0", blockTag("Text Value Merging", "No spaces", params[0], 26))
+            singleton("1", blockTag("Inherit Styles", "True", params[1], 25))
+            singleton("2", params[2])
+            plural("3", listOf(params[3]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.GAME_ACTION_SpawnVehicle_svslsc") {
         gameAction("SpawnVehicle", args {
             singleton("0", params[0])
@@ -8348,6 +9567,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_HasEntitiesName_tpl") {
+        ifGame("HasEntitiesName", args {
+            singleton("0", blockTag("Check Mode", "Has All Entities", params[0], 26))
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_GAME_HasRoomForItem_tslp1") {
         ifGame("HasRoomForItem", args {
             singleton("0", blockTag("Check Mode", "Has Room for Any Item", params[0], 26))
@@ -8372,6 +9598,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_HasRoomForItem_tslpl") {
+        ifGame("HasRoomForItem", args {
+            singleton("0", blockTag("Check Mode", "Has Room for Any Item", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_GAME_EventBlockEquals_p1") {
         ifGame("EventBlockEquals", args {
             plural("0", listOf(params[0]))
@@ -8387,6 +9621,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.IF_GAME_EventBlockEquals_p3p3p3") {
         ifGame("EventBlockEquals", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_EventBlockEquals_pl") {
+        ifGame("EventBlockEquals", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -8414,6 +9654,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_CommandEquals_ttpl") {
+        ifGame("CommandEquals", args {
+            singleton("0", blockTag("Check Mode", "Check entire command", params[0], 26))
+            singleton("1", blockTag("Ignore Case", "True", params[1], 25))
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_GAME_EventItemEquals_tp1") {
         ifGame("EventItemEquals", args {
             singleton("0", blockTag("Comparison Mode", "Ignore stack size/durability", params[0], 26))
@@ -8432,6 +9680,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         ifGame("EventItemEquals", args {
             singleton("0", blockTag("Comparison Mode", "Ignore stack size/durability", params[0], 26))
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_EventItemEquals_tpl") {
+        ifGame("EventItemEquals", args {
+            singleton("0", blockTag("Comparison Mode", "Ignore stack size/durability", params[0], 26))
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -8465,6 +9720,16 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_GAME__SignHasTxt__tttslpl") {
+        ifGame(" SignHasTxt ", args {
+            singleton("0", blockTag("Sign Line", "All lines", params[0], 26))
+            singleton("1", blockTag("Sign Side", "Front", params[1], 25))
+            singleton("2", blockTag("Check Mode", "Contains", params[2], 24))
+            singleton("3", params[3])
+            plural("4", listOf(params[4]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_GAME_AttackIsCrit_") {
         ifGame("AttackIsCrit", args {
         })
@@ -8488,6 +9753,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         ifGame("ContainerHas", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_ContainerHas_slpl") {
+        ifGame("ContainerHas", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -8515,6 +9787,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         ifGame("HasEntitiesUUID", args {
             singleton("0", blockTag("Check Mode", "Has All Entities", params[0], 26))
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_HasEntitiesUUID_tpl") {
+        ifGame("HasEntitiesUUID", args {
+            singleton("0", blockTag("Check Mode", "Has All Entities", params[0], 26))
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -8547,6 +9826,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_BlockEquals_slp1pl") {
+        ifGame("BlockEquals", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_GAME_BlockEquals_slp2p2p1") {
         ifGame("BlockEquals", args {
             singleton("0", params[0])
@@ -8571,6 +9858,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_BlockEquals_slp2p2pl") {
+        ifGame("BlockEquals", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1], params[2]))
+            plural("2", listOf(params[3]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_GAME_BlockEquals_slp3p3p3p1") {
         ifGame("BlockEquals", args {
             singleton("0", params[0])
@@ -8592,6 +9887,46 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
             plural("2", listOf(params[4], params[5], params[6]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_BlockEquals_slp3p3p3pl") {
+        ifGame("BlockEquals", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1], params[2], params[3]))
+            plural("2", listOf(params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_BlockEquals_slplp1") {
+        ifGame("BlockEquals", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_BlockEquals_slplp2p2") {
+        ifGame("BlockEquals", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_BlockEquals_slplp3p3p3") {
+        ifGame("BlockEquals", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_BlockEquals_slplpl") {
+        ifGame("BlockEquals", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -8629,6 +9964,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_BlockPowered_tpl") {
+        ifGame("BlockPowered", args {
+            singleton("0", blockTag("Redstone Power Mode", "Direct power", params[0], 26))
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_GAME_HasPlayer_p1") {
         ifGame("HasPlayer", args {
             plural("0", listOf(params[0]))
@@ -8644,6 +9986,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.IF_GAME_HasPlayer_p3p3p3") {
         ifGame("HasPlayer", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_HasPlayer_pl") {
+        ifGame("HasPlayer", args {
+            plural("0", listOf(params[0]))
         })
     }
 
@@ -8668,6 +10016,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_ContainerHasAll_slpl") {
+        ifGame("ContainerHasAll", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_GAME_CmdArgEquals_tp1sn") {
         ifGame("CmdArgEquals", args {
             singleton("0", blockTag("Ignore Case", "True", params[0], 26))
@@ -8689,6 +10044,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", blockTag("Ignore Case", "True", params[0], 26))
             plural("1", listOf(params[1], params[2], params[3]))
             singleton("2", params[4])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_GAME_CmdArgEquals_tplsn") {
+        ifGame("CmdArgEquals", args {
+            singleton("0", blockTag("Ignore Case", "True", params[0], 26))
+            plural("1", listOf(params[1]))
+            singleton("2", params[2])
         })
     }
 
@@ -8748,6 +10111,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_DictValueEquals_sdstpl") {
+        ifVar("DictValueEquals", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_ItemHasTag_sistsn") {
         ifVar("ItemHasTag", args {
             singleton("0", params[0])
@@ -8790,6 +10161,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_StringMatches_ttstpl") {
+        ifVar("StringMatches", args {
+            singleton("0", blockTag("Regular Expressions", "Disable", params[0], 26))
+            singleton("1", blockTag("Ignore Case", "False", params[1], 25))
+            singleton("2", params[2])
+            plural("3", listOf(params[3]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_IsFiltered_tttttst") {
         ifVar("IsFiltered", args {
             singleton("0", blockTag("Link Filter", "True", params[0], 26))
@@ -8825,6 +10205,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_StartsWith_tstpl") {
+        ifVar("StartsWith", args {
+            singleton("0", blockTag("Ignore Case", "False", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_ListValueEq_slsnp1") {
         ifVar("ListValueEq", args {
             singleton("0", params[0])
@@ -8846,6 +10234,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", params[0])
             singleton("1", params[1])
             plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_ListValueEq_slsnpl") {
+        ifVar("ListValueEq", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -8901,6 +10297,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_DictHasKeys_tsdpl") {
+        ifVar("DictHasKeys", args {
+            singleton("0", blockTag("Check Mode", "Has Any Key", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_BlockIsSolid_sb") {
         ifVar("BlockIsSolid", args {
             singleton("0", params[0])
@@ -8931,6 +10335,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_ItemEquals_tsipl") {
+        ifVar("ItemEquals", args {
+            singleton("0", blockTag("Comparison Mode", "Exactly equals", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_ListContains_tslp1") {
         ifVar("ListContains", args {
             singleton("0", blockTag("Check Mode", "Has Any Value", params[0], 26))
@@ -8952,6 +10364,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", blockTag("Check Mode", "Has Any Value", params[0], 26))
             singleton("1", params[1])
             plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_ListContains_tslpl") {
+        ifVar("ListContains", args {
+            singleton("0", blockTag("Check Mode", "Has Any Value", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -8988,6 +10408,15 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_LocIsNear_tslplsn") {
+        ifVar("LocIsNear", args {
+            singleton("0", blockTag("Shape", "Sphere", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+            singleton("3", params[3])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_ItemIsUnbreakable_si") {
         ifVar("ItemIsUnbreakable", args {
             singleton("0", params[0])
@@ -9018,6 +10447,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_Contains_tstpl") {
+        ifVar("Contains", args {
+            singleton("0", blockTag("Ignore Case", "False", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_noteq_sap1") {
         ifVar("!=", args {
             singleton("0", params[0])
@@ -9036,6 +10473,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         ifVar("!=", args {
             singleton("0", params[0])
             plural("1", listOf(params[1], params[2], params[3]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_noteq_sapl") {
+        ifVar("!=", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
         })
     }
 
@@ -9067,6 +10511,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_eq_sapl") {
+        ifVar("=", args {
+            singleton("0", params[0])
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_ge_snsn") {
         ifVar(">", args {
             singleton("0", params[0])
@@ -9095,6 +10546,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
             singleton("0", blockTag("Ignore Case", "False", params[0], 26))
             singleton("1", params[1])
             plural("2", listOf(params[2], params[3], params[4]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.IF_VARIABLE_EndsWith_tstpl") {
+        ifVar("EndsWith", args {
+            singleton("0", blockTag("Ignore Case", "False", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
         })
     }
 
@@ -9149,6 +10608,13 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SELECT_OBJECT_EntityName_tpl") {
+        selectObject("EntityName", args {
+            singleton("0", blockTag("Ignore Formatting", "True", params[0], 26))
+            plural("1", listOf(params[1]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SELECT_OBJECT_FilterRandom_sn") {
         selectObject("FilterRandom", args {
             singleton("0", params[0])
@@ -9173,6 +10639,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.SELECT_OBJECT_EntityUUID_pl") {
+        selectObject("EntityUUID", args {
+            plural("0", listOf(params[0]))
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.SELECT_OBJECT_PlayerName_p1") {
         selectObject("PlayerName", args {
             plural("0", listOf(params[0]))
@@ -9188,6 +10660,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     register("diamondfire.intrinsics.codeblocks.SELECT_OBJECT_PlayerName_p3p3p3") {
         selectObject("PlayerName", args {
             plural("0", listOf(params[0], params[1], params[2]))
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.SELECT_OBJECT_PlayerName_pl") {
+        selectObject("PlayerName", args {
+            plural("0", listOf(params[0]))
         })
     }
 
