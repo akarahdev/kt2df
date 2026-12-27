@@ -1,5 +1,7 @@
 package diamondfire.values
 
+import diamondfire.component.DataComponent
+import diamondfire.component.ItemComponent
 import diamondfire.intrinsicImplementation
 import diamondfire.intrinsics.annotations.NoExport
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemAmount_svsisn
@@ -17,6 +19,14 @@ abstract class Item {
     fun setCount(count: Int): Item {
         SET_VARIABLE_SetItemAmount_svsisn(this, this, count)
         return this
+    }
+
+    fun <T> set(component: ItemComponent<T>, value: T): Item {
+        return component.applyToItem(this, value)
+    }
+
+    fun <T> get(component: ItemComponent<T>): T {
+        return component.getFromItem(this)
     }
 }
 

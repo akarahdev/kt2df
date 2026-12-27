@@ -1,3 +1,4 @@
+import diamondfire.component.DataComponent
 import diamondfire.events.EventHandler
 import diamondfire.events.player.PlayerCommandEvent
 import diamondfire.events.player.PlayerJoinEvent
@@ -10,17 +11,7 @@ import org.w3c.dom.Attr
 
 @EventHandler
 fun onJoin(event: PlayerJoinEvent) {
-    var tmp = 10
-    val p = event.player()
-    p.sendMessage(Text("mraow"))
-    p.setAttribute(Attribute.ATTACK_SPEED, 1024.0)
-}
-
-@EventHandler
-fun onCommand(event: PlayerCommandEvent) {
-    val list = createList<String>()
-    list.append("hi")
-    list.append("abc")
-    list.append("meow")
-    event.player().sendMessage(Text(list))
+    val sword = Item("diamond_sword")
+        .set(DataComponent.NAME, Text("cool sword"))
+    event.player().inventory().addItem(sword)
 }
