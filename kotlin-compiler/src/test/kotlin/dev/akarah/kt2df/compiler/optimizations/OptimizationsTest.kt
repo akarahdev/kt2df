@@ -5,6 +5,7 @@ import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
 import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
 import dev.akarah.kt2df.compiler.codetemplate.block.GameEvent
+import dev.akarah.kt2df.compiler.codetemplate.block.IfVariable
 import dev.akarah.kt2df.compiler.codetemplate.block.PlayerAction
 import dev.akarah.kt2df.compiler.codetemplate.block.PlayerEvent
 import dev.akarah.kt2df.compiler.codetemplate.block.Process
@@ -27,6 +28,7 @@ import dev.akarah.kt2df.compiler.compiler.codegen.repeat
 import dev.akarah.kt2df.compiler.compiler.optimizations.ConditionSimplification
 import dev.akarah.kt2df.compiler.compiler.optimizations.CopyElision
 import dev.akarah.kt2df.compiler.compiler.optimizations.DeadFunctionElimination
+import dev.akarah.kt2df.compiler.compiler.optimizations.ExistenceChecks
 import dev.akarah.kt2df.compiler.compiler.optimizations.FunctionInlining
 import dev.akarah.kt2df.compiler.compiler.optimizations.PhantomElimination
 import dev.akarah.kt2df.compiler.compiler.optimizations.ObjectFlattening
@@ -1290,6 +1292,118 @@ class OptimizationsTest {
         assertEquals(codes.blocks, optimize(listOf(codes), SelectionMerging).single().blocks)
     }
 
+    private fun CodegenCtx.range(count: Int, body: CodegenCtx.(VarItem) -> Unit) {
+        val counter = lineVar("i")
+        repeat(" Range ", args { singleton(counter); singleton(num(1)); singleton(num(count)) }) { body(counter) }
+    }
+
+    /** Checks how many selections are left inside of loops, and that there are [total] of them overall. */
+    private fun assertMoved(insideLoops: Int, total: Int, before: CodeData) {
+        assertMerged(total, before)
+        val blocks = optimize(listOf(before), SelectionMerging)[0].blocks
+        var depth = 0
+        val inside = blocks.count { element ->
+            if(element is Bracket && element.kind == Bracket.Kind.REPEAT) depth += if(element.direction == Bracket.Direction.OPEN) 1 else -1
+            element is SelectObject && depth > 0
+        }
+        assertEquals(insideLoops, inside, blocks.json().joinToString("\n"))
+    }
+
+    @Test
+    fun `loops select the same player once`() {
+        for(count in listOf(0, 1, 3)) {
+            // The event's player is always there, so anything can be moved.
+            assertMoved(0, 2, event {
+                range(count) { i ->
+                    setVar("+=", args { singleton(gameVar("score")); singleton(num(1)) })
+                    set(lineVar("p"), gameValue("UUID"))
+                    logTo(gameValue("UUID"), i)
+                    ifVar("=", args { singleton(gameVar("score")); singleton(num(2)) }) { control("StopRepeat", Args.create()) }
+                }
+                log(num(9))
+            })
+            for(name in listOf("a", Interpreter.OFFLINE)) {
+                assertMoved(0, 2, template("main") {
+                    range(count) { i ->
+                        binary("+", lineVar("t"), i, num(1))
+                        logTo(str(name), lineVar("t"))
+                    }
+                    log(num(9))
+                })
+                // These would be skipped if the player is offline.
+                assertMoved(2, 2, template("main") {
+                    range(count) { i ->
+                        setVar("+=", args { singleton(gameVar("score")); singleton(num(1)) })
+                        logTo(str(name), i)
+                    }
+                    log(num(9))
+                })
+                assertMoved(2, 2, template("main") {
+                    range(count) { i ->
+                        binary("+", lineVar("t"), i, num(1))
+                        logTo(str(name), i)
+                        ifVar("=", args { singleton(lineVar("t")); singleton(num(3)) }) { control("StopRepeat", Args.create()) }
+                    }
+                    log(num(9))
+                })
+            }
+        }
+        // Loops inside of other loops
+        assertMoved(0, 2, event { range(2) { range(2) { i -> logTo(gameValue("UUID"), i) } }; log(num(9)) })
+    }
+
+    @Test
+    fun `selections stay in loops that need them`() {
+        // A different player each time
+        assertMoved(2, 2, template("main") {
+            range(3) { i ->
+                binary("String", lineVar("p"), str("p"), i)
+                logTo(lineVar("p"), num(1))
+            }
+            log(num(9))
+        })
+        // Something else happens without a selection
+        assertMoved(2, 2, event { range(3) { i -> log(i); logTo(gameValue("UUID"), i) }; log(num(9)) })
+        // The loop is left with the player still selected
+        assertMoved(2, 2, event {
+            range(3) { i ->
+                select(gameValue("UUID"))
+                log(i)
+                ifVar("=", args { singleton(i); singleton(num(2)) }) { control("StopRepeat", Args.create()) }
+                deselect()
+            }
+            log(num(9))
+        })
+        // Something is already selected, which matters if there are no iterations
+        assertMoved(2, 3, event { select(str("b")); range(0) { i -> logTo(gameValue("UUID"), i) }; log(num(9)) })
+    }
+
+    @Test
+    fun `variables that exist are not checked again`() {
+        fun CodegenCtx.init(value: Int) = ifVar("VarExists", args { singleton(gameVar("o")) }, "NOT") {
+            setVar("CreateDict", args { singleton(gameVar("o")) })
+            log(num(value))
+        }
+        fun assertChecks(expected: Int, vararg before: CodeData) {
+            val after = optimize(before.toList(), ExistenceChecks)
+            assertEquals(expected, after[0].blocks.count { it is IfVariable && it.action == "VarExists" })
+            assertSameBehavior(before.toList(), after)
+        }
+        assertChecks(1, template("main") { init(1); log(num(0)); init(2); init(3) })
+        assertChecks(1, template("main") { init(1); range(2) { init(2) } })
+        // Only one of the branches creates it
+        assertChecks(2, template("main") {
+            ifVar("=", args { singleton(gameVar("a")); singleton(num(1)) }) { init(1) }
+            init(2)
+        })
+        assertChecks(1, template("main") { set(gameVar("o"), num(1)); init(1); ifVar("VarExists", args { singleton(gameVar("x")) }) { log(num(1)) } })
+        // Creating it is skipped if the player is offline
+        assertChecks(2, template("main") { select(str(Interpreter.OFFLINE)); init(1); deselect(); init(2) })
+
+        val purges = template("main") { init(1); setVar("PurgeVars", args { singleton(str("o")) }); init(2) }
+        assertEquals(purges.blocks, optimize(listOf(purges), ExistenceChecks).single().blocks)
+    }
+
     @Test
     fun `variables keep their value if nobody is selected`() {
         fun program(select: CodegenCtx.() -> Unit, deselect: CodegenCtx.() -> Unit, vararg functions: CodeData) =
@@ -1482,6 +1596,24 @@ class OptimizationsTest {
         }
 
         private fun CodegenCtx.statement(callable: Int, depth: Int, inLoop: Boolean) {
+            if(selections && depth < 4 && random.nextInt(10) == 0) {
+                repeat(" Range ", args { singleton(lineVar("i$depth")); singleton(num(1)); singleton(num(random.nextInt(4))) }) {
+                    val player = listOf(str(if(offline) Interpreter.OFFLINE else "a"), gameValue("UUID")).random(random)
+                    repeat(random.nextInt(1, 4)) {
+                        if(random.nextBoolean()) binary("+", lineVar(names.random(random)), lineVar("i$depth"), value())
+                        if(random.nextInt(5) == 0) statements(1, callable, depth + 1, true)
+                        logTo(player, value())
+                    }
+                }
+                return
+            }
+            if(selections && random.nextInt(12) == 0) {
+                ifVar("VarExists", args { singleton(gameVar("o")) }, "NOT") {
+                    setVar("CreateDict", args { singleton(gameVar("o")) })
+                    log(num(random.nextInt(9)))
+                }
+                return
+            }
             if(selections && random.nextInt(2) == 0) {
                 val name = str(if(offline) Interpreter.OFFLINE else "a")
                 select(listOf(name, gameValue("UUID"), lineVar("t-1"), lineVar("local-a")).random(random))
@@ -1762,6 +1894,7 @@ class OptimizationsTest {
 
             val after = optimize(before, SelectionMerging)
             assertSameBehavior(before, after, "merging, seed $seed")
+            assertSameBehavior(before, optimize(before, ExistenceChecks), "existence, seed $seed")
             assertSameBehavior(before, optimize(before, TextCodePromotion(convertArithmetic = true)), "text codes, seed $seed")
             assertSameBehavior(before, optimize(before, CopyElision), "copy elision, seed $seed")
             assertSameBehavior(before, optimize(before, ConditionSimplification), "conditions, seed $seed")

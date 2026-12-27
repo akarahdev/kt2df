@@ -88,6 +88,13 @@ internal class Selections(templates: List<CodeData>, private val effects: Effect
         return statesOf(flow, entry).let { states -> BooleanArray(flow.end + 1) { states[it] and EMPTY != 0 } }
     }
 
+    /** Whether it's certain that nothing is selected before each element, which is not the same as an empty selection. */
+    fun isNothingSelected(flow: ControlFlow): BooleanArray {
+        val name = (flow.blocks.firstOrNull() as? Function)?.data
+        val entry = if(name == null || name in names) entryOf(name) else NOTHING or EMPTY
+        return statesOf(flow, entry).let { states -> BooleanArray(flow.end + 1) { states[it] == NOTHING } }
+    }
+
     /** Whether the selection might not be the same as before after this element. */
     fun changesSelection(element: TemplateElement): Boolean =
         element is SelectObject || element is CallFunction && resultOf(element) != INHERITED

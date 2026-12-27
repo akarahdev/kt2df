@@ -18,6 +18,7 @@ interface TemplateOptimization {
                 FunctionInlining(maxInlineBlocks = 100, maxTemplateBlocks = MAX_LENGTH / TemplateSplitting.ELEMENT_LENGTH),
                 ConditionSimplification,
                 ObjectFlattening,
+                ExistenceChecks,
                 ConditionSimplification,
                 // Functions that aren't called anymore could make it look like fields have several classes.
                 DeadFunctionElimination(entryPoints)

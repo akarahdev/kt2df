@@ -13,6 +13,7 @@ import dev.akarah.kt2df.compiler.codetemplate.block.Repeat
 import dev.akarah.kt2df.compiler.codetemplate.block.SelectObject
 import dev.akarah.kt2df.compiler.codetemplate.block.SetVariable
 import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
+import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.GameValueItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
@@ -24,6 +25,7 @@ import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.isLineVar
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.isWhile
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.map
 import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.mapText
+import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.needsTarget
 
 /**
  * Keeps players and entities selected if the same ones are selected again later, so that
@@ -34,6 +36,8 @@ import dev.akarah.kt2df.compiler.compiler.optimizations.analysis.mapText
  * becomes
  *
  *     PlayerName(p); SendMessage("a"); SendMessage("b"); Reset
+ *
+ * Loops that select the same player in every iteration do so once around the loop instead.
  *
  * Only code that does the same thing with any selection can be in between. This also removes resets that are
  * followed by another selection, or by the end of the thread.
@@ -66,8 +70,9 @@ object SelectionMerging : TemplateOptimization {
         var blocks = data.blocks
         while(blocks.any { it is SelectObject }) {
             val analysis = TemplateAnalysis.of(blocks, effects) ?: break
-            val removed = Merger(analysis, neutral).findRemovable() ?: break
-            blocks = blocks.filterIndexed { idx, _ -> idx !in removed }
+            val merger = Merger(analysis, neutral)
+            val removed = merger.findRemovable()
+            blocks = if(removed != null) blocks.filterIndexed { idx, _ -> idx !in removed } else merger.moveOutOfLoop() ?: break
         }
         return CodeData(blocks)
     }
@@ -167,6 +172,82 @@ object SelectionMerging : TemplateOptimization {
             return if(endsThread && flow.fallsThroughToEnd(idx) && isLast) setOf(reset) else null
         }
 
+        // ---- loops ----
+
+        /** Selects something before a loop instead of in every iteration, if that's the only thing the loop selects. */
+        fun moveOutOfLoop(): List<TemplateElement>? {
+            val isNothingSelected by lazy { analysis.effects.selections.isNothingSelected(flow) }
+            for([loop, element] in blocks.withIndex()) {
+                if(element !is Repeat || !flow.reachable[loop]) continue
+                val close = flow.closeOf(loop)
+                if((loop..close).none { blocks[it] is SelectObject } || !isNothingSelected[loop]) continue
+                val selection = loopSelection(loop, close) ?: continue
+                return blocks.subList(0, loop) + selection +
+                        blocks.subList(loop, close + 1).filter { it !is SelectObject } +
+                        SelectObject("Reset", Args.create()) +
+                        blocks.subList(close + 1, blocks.size)
+            }
+            return null
+        }
+
+        /** The selection to use for an entire loop, or null if that would change what the loop does. */
+        private fun loopSelection(loop: Int, close: Int): SelectObject? {
+            var first: Int? = null
+            var isSelected = false
+            // Everything that would run with a selection, but didn't before.
+            val moved = mutableListOf(loop)
+            var idx = loop + 2
+            while(idx < close) {
+                val element = blocks[idx]
+                val next = flow.statementEnd(idx)
+                when {
+                    element is SelectObject && element.action == "Reset" -> isSelected = false
+                    element is SelectObject -> {
+                        if(isSelected || element.action !in STABLE_SELECTIONS) return null
+                        if(first != null && !selectsSame(first, blocks[first] as SelectObject, idx, element)) return null
+                        if(first == null) first = idx
+                        isSelected = true
+                    }
+                    // Leaving the loop from in here would have kept the selection.
+                    isSelected -> if(!(idx..<next).all { keepsSelection(it) && staysInside(it, idx) }) return null
+                    else -> {
+                        if(!canCross(idx, next, mayReturn = endsThread, loop)) return null
+                        moved.addAll(idx..<next)
+                    }
+                }
+                idx = next
+            }
+            if(first == null || isSelected || !isNeutral(blocks[loop], analysis.effects, neutral)) return null
+            if(!isNeverEmpty(first) && !canSkipInLoop(moved, loop, close)) return null
+
+            // Constants can be used directly, and anything else has to stay the same during the loop.
+            val selection = blocks[first] as SelectObject
+            var isValid = true
+            val hoisted = selection.map({ it }) { argument ->
+                val value = resolve(argument.item, first)
+                if(value == null || value.isLineVar() && (loop..close).any { value.data in analysis.writes[it] }) isValid = false
+                value ?: argument.item
+            }
+            return (hoisted as SelectObject).takeIf { isValid }
+        }
+
+        private fun staysInside(idx: Int, start: Int): Boolean {
+            val element = blocks[idx]
+            return element !is Control || element.action == "End" ||
+                    element.action in setOf("StopRepeat", "Skip") && flow.enclosingRepeat[idx] >= start
+        }
+
+        /**
+         * Whether it makes no difference if the variables in [moved] aren't set, because they are only used by
+         * things that would be skipped as well.
+         */
+        private fun canSkipInLoop(moved: List<Int>, loop: Int, close: Int): Boolean =
+            moved.filter { blocks[it] is SetVariable || blocks[it] is CallFunction }.all { idx ->
+                val target = analysis.effects.pureTarget(blocks[idx]) ?: return false
+                target !in analysis.aliases && target !in analysis.liveBefore[close + 1] &&
+                        (loop..close).all { target !in analysis.reads[it] || blocks[it].needsTarget() }
+            }
+
         // ---- empty selections ----
 
         /** Whether this always finds someone. */
@@ -216,11 +297,15 @@ object SelectionMerging : TemplateOptimization {
             else -> true
         }
 
-        /** Whether a statement does the same thing with any selection, and always continues after it. */
-        private fun canCross(start: Int, end: Int, mayReturn: Boolean): Boolean = (start..<end).all { idx ->
+        /**
+         * Whether a statement does the same thing with any selection, and always continues after it.
+         *
+         * @param loop The outermost loop that the statement is allowed to leave.
+         */
+        private fun canCross(start: Int, end: Int, mayReturn: Boolean, loop: Int = start): Boolean = (start..<end).all { idx ->
             val element = blocks[idx]
             isNeutral(element, analysis.effects, neutral) && (element !is Control || when(element.action) {
-                "StopRepeat", "Skip" -> flow.enclosingRepeat[idx] >= start
+                "StopRepeat", "Skip" -> flow.enclosingRepeat[idx] >= loop
                 "Return" -> mayReturn
                 else -> true
             })
