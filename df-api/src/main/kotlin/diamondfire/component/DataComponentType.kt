@@ -1,7 +1,12 @@
 package diamondfire.component
 
 import diamondfire.intrinsics.codeblocks.ENTITY_ACTION__SetName__tsc
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE_GetItemDura_tsvsi
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE_GetMaxAmount_svsi
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_HiddenComponents_tsvsipl
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemDura_tsvsisn
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemMaxDura_svsisn
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetMaxAmount_svsisn
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE__GetItemLore__svsi
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE__GetItemName__svsi
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE__SetItemLore__svsiv1pl
@@ -17,15 +22,23 @@ import diamondfire.values.listOf
 interface DataComponent<T> {
     companion object {
         val NAME: ItemEntityComponent<Text> = NameComponent
-        val LORE: ItemComponent<List<Text>> = LoreComponent
-        val HIDDEN_COMPONENTS: ItemComponent<List<DataComponent<*>>> = HiddenComponent
+        val LORE: ItemWriteComponent<List<Text>> = LoreComponent
+        val HIDDEN_COMPONENTS: ItemWriteComponent<List<DataComponent<*>>> = HiddenComponent
+        val DAMAGE: ItemComponent<Int> = DurabilityComponent
+        val MAX_DAMAGE: ItemWriteComponent<Int> = MaxDurabilityComponent
     }
 
     fun id(): String
 }
 
-interface ItemComponent<T> : DataComponent<T> {
+interface ItemComponent<T> : ItemWriteComponent<T>, ItemReadComponent<T> {
+}
+
+interface ItemWriteComponent<T> : DataComponent<T> {
     fun applyToItem(item: Item, value: T): Item
+}
+
+interface ItemReadComponent<T> : DataComponent<T> {
     fun getFromItem(item: Item): T
 }
 
@@ -85,7 +98,58 @@ internal object LoreComponent : ItemComponent<List<Text>> {
     override fun id(): String = "minecraft:lore"
 }
 
-internal object HiddenComponent : ItemComponent<List<DataComponent<*>>> {
+internal object MaxStackSizeComponent : ItemComponent<Int> {
+    override fun applyToItem(
+        item: Item,
+        value: Int
+    ): Item {
+        val out: Item = phantom()
+        SET_VARIABLE_SetMaxAmount_svsisn(out, item, value)
+        return out
+    }
+
+    override fun getFromItem(item: Item): Int {
+        val out: Int = phantom()
+        SET_VARIABLE_GetMaxAmount_svsi(out, item)
+        return out
+    }
+
+    override fun id(): String = "minecraft:max_stack_size"
+}
+
+internal object DurabilityComponent : ItemComponent<Int> {
+    override fun applyToItem(
+        item: Item,
+        value: Int
+    ): Item {
+        val out: Item = phantom()
+        SET_VARIABLE_SetItemDura_tsvsisn("Set Damage", out, item, value)
+        return out
+    }
+
+    override fun getFromItem(item: Item): Int {
+        val out: Int = phantom()
+        SET_VARIABLE_GetItemDura_tsvsi("Get Damage", out, item)
+        return out
+    }
+
+    override fun id(): String = "minecraft:damage"
+}
+
+internal object MaxDurabilityComponent : ItemWriteComponent<Int> {
+    override fun applyToItem(
+        item: Item,
+        value: Int
+    ): Item {
+        val out: Item = phantom()
+        SET_VARIABLE_SetItemMaxDura_svsisn(out, item, value)
+        return out
+    }
+
+    override fun id(): String = "minecraft:max_damage"
+}
+
+internal object HiddenComponent : ItemWriteComponent<List<DataComponent<*>>> {
     override fun applyToItem(
         item: Item,
         value: List<DataComponent<*>>
@@ -100,10 +164,5 @@ internal object HiddenComponent : ItemComponent<List<DataComponent<*>>> {
         return out
     }
 
-    override fun getFromItem(item: Item): List<DataComponent<*>> {
-        return listOf()
-    }
-
     override fun id(): String = "minecraft:hidden_components"
-
 }

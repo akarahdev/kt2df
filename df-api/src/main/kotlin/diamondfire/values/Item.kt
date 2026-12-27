@@ -1,6 +1,8 @@
 package diamondfire.values
 
 import diamondfire.component.ItemComponent
+import diamondfire.component.ItemReadComponent
+import diamondfire.component.ItemWriteComponent
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemAmount_svsisn
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemType_svv1st
 import diamondfire.intrinsics.codeblocks.phantom
@@ -18,11 +20,11 @@ abstract class Item {
         return this
     }
 
-    fun <T> with(component: ItemComponent<T>, value: T): Item {
+    fun <T> with(component: ItemWriteComponent<T>, value: T): Item {
         return component.applyToItem(this, value)
     }
 
-    fun <T> with(component: ItemComponent<T>): T {
+    fun <T> with(component: ItemReadComponent<T>): T {
         return component.getFromItem(this)
     }
 }
