@@ -6,22 +6,27 @@ import diamondfire.intrinsics.codeblocks.SET_VARIABLE_GetListValue_svslsn
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_ListLength_svsl
 import diamondfire.intrinsics.codeblocks.phantom
 
-fun <T> createList(): DfList<T> {
-    val list: DfList<T> = phantom()
-    SET_VARIABLE_CreateList_sv(list)
-    return list
+fun <T> listOf(): List<T> {
+    val dfList: List<T> = phantom()
+    SET_VARIABLE_CreateList_sv(dfList)
+    return dfList
 }
 
-abstract class DfList<T> {
-    fun append(elem: T) {
-        SET_VARIABLE_AppendValue_svp1(this, elem)
+abstract class List<T> {
+    fun append(elem: T): List<T> {
+        val out = this
+        SET_VARIABLE_AppendValue_svp1(out, elem)
+        return out
     }
 
     fun get(index: Int): T? {
-        val len: Int = phantom()
-        SET_VARIABLE_ListLength_svsl(len, this)
+        val len: Int = this.length()
 
         if(index > len) {
+            return null
+        }
+
+        if(index <= 0) {
             return null
         }
 

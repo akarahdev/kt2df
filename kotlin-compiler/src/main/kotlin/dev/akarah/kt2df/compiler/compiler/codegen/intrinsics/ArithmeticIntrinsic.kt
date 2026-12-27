@@ -52,7 +52,7 @@ fun IntrinsicRegistry.arithmetic() {
             setVar("-", args { singleton(returnIn); plural(params[0], num(1)); })
         }
         register("$clazz.unaryMinus") {
-            setVar("*", args { singleton(returnIn); plural(params[0], num(-1)); })
+            setVar("x", args { singleton(returnIn); plural(params[0], num(-1)); })
         }
         register("$clazz.toString") {
             setVar("String", args { singleton(returnIn); plural(params[0]); })

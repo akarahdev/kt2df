@@ -15,27 +15,27 @@ def get_action_dump() -> dict:
         return json.loads(f.read())
 
 type_map = {
-    "NUMBER": "Number",
-    "TEXT": "String",
-    "COMPONENT": "Text",
-    "LOCATION": "Location",
-    "VECTOR": "Vector",
-    "BLOCK": "String",
-    "ENTITY_TYPE": "Item",
-    "POTION": "PotionEffect",
-    "VARIABLE": "Any?",
-    "ANY_TYPE": "Any?",
-    "PARTICLE": "ParticleEffect",
-    "ITEM": "Item",
-    "LIST": "DfList<*>",
-    "DICT": "DfDict<*, *>",
-    "SOUND": "Sound",
-    "BYTE": "Byte",
-    "PROJECTILE": "Item",
-    "SPAWN_EGG": "Item",
-    "DIALOG": "Dialog",
-    "BLOCK_TAG": "String",
-    "VEHICLE": "Item"
+    "NUMBER": "kotlin.Number",
+    "TEXT": "kotlin.String",
+    "COMPONENT": "diamondfire.values.Text",
+    "LOCATION": "diamondfire.values.Location",
+    "VECTOR": "diamondfire.values.Vector",
+    "BLOCK": "kotlin.String",
+    "ENTITY_TYPE": "diamondfire.values.Item",
+    "POTION": "diamondfire.values.PotionEffect",
+    "VARIABLE": "kotlin.Any?",
+    "ANY_TYPE": "kotlin.Any?",
+    "PARTICLE": "diamondfire.values.ParticleEffect",
+    "ITEM": "diamondfire.values.Item",
+    "LIST": "diamondfire.values.List<*>",
+    "DICT": "diamondfire.values.Dict<*, *>",
+    "SOUND": "diamondfire.values.Sound",
+    "BYTE": "kotlin.Byte",
+    "PROJECTILE": "diamondfire.values.Item",
+    "SPAWN_EGG": "diamondfire.values.Item",
+    "DIALOG": "diamondfire.values.Dialog",
+    "BLOCK_TAG": "kotlin.String",
+    "VEHICLE": "diamondfire.values.Item"
 }
 
 code_block_map = {

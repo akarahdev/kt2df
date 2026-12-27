@@ -18,10 +18,8 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrTypeAlias
 import org.jetbrains.kotlin.ir.declarations.nameWithPackage
 import org.jetbrains.kotlin.ir.expressions.IrAnnotation
-import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.kotlinFqName
-import org.jetbrains.kotlin.name.Name
 import java.io.File
 
 class TGFileDispatcher(
@@ -74,7 +72,8 @@ class TGFileDispatcher(
             ))
         }
 
-        ctx.emit(dev.akarah.kt2df.compiler.codetemplate.block.Function(constructor.kotlinFqName.asString(), args))
+        val name = TGExprCodegen.callSig(constructor)
+        ctx.emit(dev.akarah.kt2df.compiler.codetemplate.block.Function(name, args))
 
         try {
             body.accept(TGExprCodegen(), ctx)
@@ -117,17 +116,9 @@ class TGFileDispatcher(
             return
         }
 
-        val exportAs = function.annotations.findByClass("diamondfire.intrinsics.annotations.ExportAs")
-        if(exportAs != null) {
-            ctx.emit(
-                dev.akarah.kt2df.compiler.codetemplate.block.Function(
-                    (exportAs.argumentMapping[Name.identifier("name")] as IrConst).value.toString(),
-                    args
-                )
-            )
-        } else {
-            ctx.emit(Function(function.kotlinFqName.asString(), args))
-        }
+        val name = TGExprCodegen.callSig(function)
+
+        ctx.emit(Function(name, args))
 
         val eventHandler = function.annotations.findByClass("diamondfire.events.EventHandler")
         if(eventHandler != null) {
@@ -142,7 +133,7 @@ class TGFileDispatcher(
             if(eventFunctions[firstParamClass] == null) {
                 eventFunctions[firstParamClass] = mutableListOf()
             }
-            eventFunctions[firstParamClass]!!.add(function.kotlinFqName.asString())
+            eventFunctions[firstParamClass]!!.add(name)
         }
 
         try {
@@ -164,7 +155,7 @@ class TGFileDispatcher(
     }
 }
 
-private fun List<IrAnnotation>.findByClass(clazz: String): IrAnnotation? {
+internal fun List<IrAnnotation>.findByClass(clazz: String): IrAnnotation? {
     return this.find {
         it.annotationClass.kotlinFqName.asString() == clazz
     }

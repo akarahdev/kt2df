@@ -753,6 +753,17 @@ class OptimizationsTest {
     }
 
     @Test
+    fun `virtual calls with a signature are resolved if there is only one method`() {
+        val before = listOf(
+            template("main", ParameterItem("a", DfType.ANY)) { callVirtual("get(kotlin.Int)", "a") },
+            getter("pets.A.get(kotlin.Int)", 1),
+            getter("pets.B.get(kotlin.String)", 2),
+            getter("pets.B.other(kotlin.Int)", 3)
+        )
+        assertEquals(listOf("pets.A.get(kotlin.Int)"), optimize(before, VirtualCallResolution).calls())
+    }
+
+    @Test
     fun `virtual calls are resolved if there is only one method`() {
         val before = listOf(
             template("main", ParameterItem("a", DfType.ANY)) { callVirtual("get", "a") },

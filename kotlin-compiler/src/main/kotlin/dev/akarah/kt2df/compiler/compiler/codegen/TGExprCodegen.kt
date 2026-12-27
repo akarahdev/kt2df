@@ -18,6 +18,9 @@ import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicCtx
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicRegistry
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
+import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
@@ -40,13 +43,54 @@ import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.IrWhen
 import org.jetbrains.kotlin.ir.expressions.IrWhileLoop
+import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.dump
 import org.jetbrains.kotlin.ir.util.isOverridable
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.properties
 import org.jetbrains.kotlin.ir.visitors.IrVisitor
+import org.jetbrains.kotlin.name.Name
+import kotlin.math.exp
 
 class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
+    companion object {
+        /**
+         * The name that a function is defined and called with. Definitions and calls must both use this,
+         * since functions that no call matches are removed.
+         *
+         * @param overridableClass Replaces the class of the function, for calls that pick it at runtime.
+         */
+        fun callSig(func: IrFunction, overridableClass: String? = null): String {
+            val exportName = func.exportName()
+            val name = when {
+                overridableClass != null -> "$overridableClass.${func.name.asString()}"
+                else -> exportName ?: func.kotlinFqName.asString()
+            }
+
+            // Overrides can have more specific types, but are called with the signature of what they override.
+            var root = func
+            while(root is IrSimpleFunction) {
+                root = root.overriddenSymbols.firstOrNull()?.owner ?: break
+            }
+
+            val parameters = root.parameters.filter {
+                when(it.kind) {
+                    // This is always the class itself, which is different for every override.
+                    IrParameterKind.DispatchReceiver -> false
+                    // Exported extensions stand in for members, where this would be the dispatch receiver.
+                    IrParameterKind.ExtensionReceiver -> exportName == null
+                    else -> true
+                }
+            }
+            return name + parameters.joinToString("", "(", ")") { it.type.classFqName?.asString() ?: "?" }
+        }
+
+        private fun IrFunction.exportName(): String? {
+            val exportAs = annotations.findByClass("diamondfire.intrinsics.annotations.ExportAs") ?: return null
+            return (exportAs.argumentMapping[Name.identifier("name")] as IrConst).value.toString()
+        }
+    }
+
     override fun visitElement(
         element: IrElement,
         data: CodegenCtx
@@ -133,6 +177,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
 
 
         val fqFunctionName = expression.symbol.owner.kotlinFqName.asString()
+
         val foundIntrinsic = IntrinsicRegistry.lookup(fqFunctionName)
 
         val varItems = mutableListOf<VarItem>()
@@ -167,19 +212,20 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
             return overridden ?: retVar
         }
 
-        if(owner.isOverridable) {
-            data.callFunction(
-                "%entry(${(varItems[0] as VariableItem).data},__class)." + owner.name.asString(),
-                args
-            )
-        } else {
-            data.callFunction(
-                owner.kotlinFqName.asString(),
-                args
-            )
-        }
 
+        val funcCallSig = callSig(
+            expression.symbol.owner,
+            if(expression.symbol.owner.isOverridable) {
+                "%entry(${(varItems[0] as VariableItem).data},__class)"
+            } else {
+                null
+            }
+        )
 
+        data.callFunction(
+             funcCallSig,
+            args
+        )
 
         return retVar
     }
@@ -213,8 +259,10 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
             varItems.add(varItem)
         }
 
+        val funcCallSig = callSig(expression.symbol.owner)
+
         data.callFunction(
-            expression.symbol.owner.kotlinFqName.asString(),
+            funcCallSig,
             args
         )
 
@@ -334,7 +382,7 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
             val retVar = data.tempVar()
 
             data.callFunction(
-                "${expression.symbol.owner.kotlinFqName.asString()}.<init>",
+                "${expression.symbol.owner.kotlinFqName.asString()}.<init>()",
                 args {
                     singleton("return", retVar);
                     singleton(data.localVar("this").data, objectVar)

@@ -45,7 +45,7 @@ object VirtualCallResolution : TemplateOptimization {
             .groupBy { header(it).data }
         private val methods: Map<String, List<CodeData>> = functions.values.flatten()
             .filter { function -> header(function).args.any { it.name == "local-<this>" } }
-            .groupBy { header(it).data.substringAfterLast('.') }
+            .groupBy { methodName(header(it).data) }
 
         /** For each function, the parameters whose object might be replaced with one of another class. */
         private val changedClasses: Map<CodeData, MutableSet<String>> =
@@ -66,6 +66,12 @@ object VirtualCallResolution : TemplateOptimization {
                     }
                 }
             } while(changed)
+        }
+
+        /** The name without its class. The types in the signature contain dots as well, so those have to be skipped. */
+        private fun methodName(name: String): String {
+            val signature = name.indexOf('(').let { if(it == -1) name.length else it }
+            return name.substring(name.lastIndexOf('.', signature) + 1)
         }
 
         private fun header(function: CodeData) = function.blocks.first() as Function

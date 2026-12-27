@@ -1,12 +1,8 @@
 package diamondfire.values
 
-import diamondfire.component.DataComponent
 import diamondfire.component.ItemComponent
-import diamondfire.intrinsicImplementation
-import diamondfire.intrinsics.annotations.NoExport
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemAmount_svsisn
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemType_svsist
-import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemType_svst
 import diamondfire.intrinsics.codeblocks.phantom
 
 fun Item(material: String): Item {
@@ -16,16 +12,17 @@ fun Item(material: String): Item {
 }
 
 abstract class Item {
-    fun setCount(count: Int): Item {
-        SET_VARIABLE_SetItemAmount_svsisn(this, this, count)
+    fun withAmount(count: Int): Item {
+        val out: Item = phantom()
+        SET_VARIABLE_SetItemAmount_svsisn(out, this, count)
         return this
     }
 
-    fun <T> set(component: ItemComponent<T>, value: T): Item {
+    fun <T> with(component: ItemComponent<T>, value: T): Item {
         return component.applyToItem(this, value)
     }
 
-    fun <T> get(component: ItemComponent<T>): T {
+    fun <T> with(component: ItemComponent<T>): T {
         return component.getFromItem(this)
     }
 }
