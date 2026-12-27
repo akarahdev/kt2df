@@ -2,7 +2,6 @@ import abc
 import json
 from abc import abstractmethod
 from dataclasses import dataclass
-from typing import Sequence
 
 ACTION_DUMP_FILE_NAME: str = "./generator/resources/codeslots_actiondump_9_1.json"
 
@@ -82,7 +81,7 @@ class Slot(abc.ABC):
                             default_option = tag["defaultOption"]
                         else:
                             default_option = tag["options"][0]["name"]
-                return Tag(value["id"], value["tag"], default_option, chest_slot)
+                return Tag(value["id"], value["tag"], default_option, int(str(chest_slot)))
             case "single":
                 return Singleton(value["id"], value["argument"]["type"], value["optional"])
             case "plural":
@@ -93,8 +92,8 @@ class Slot(abc.ABC):
                 for variant in variants:
                     raw_slots = variant["slots"]
                     slot_set = Slot.parse_slot_set(action, raw_slots)
-                    variant_set.append(slot_set)
-                return Variant(variant_set)
+                    variant_set.append([variant["index"], slot_set])
+                return Variant(value["id"], variant_set)
             case "static":
                 raise FileNotFoundError("static should be unreachable")
             case _:
@@ -119,7 +118,7 @@ class Singleton(Slot):
     def permutation_options(self) -> Permute[FuncParam]:
         return [
             [
-                FuncParam(
+                LeafParam(
                     self.id,
                     f"single{self.id}_{self.argtype}",
                     self.argtype,
@@ -146,7 +145,7 @@ class Plural(Slot):
         for permutation_idx in range(self.minlen, self.minlen + 3):
             current_choice: ParamSet = []
             for arg in range(0, permutation_idx):
-                current_choice.append(FuncParam(
+                current_choice.append(LeafParam(
                     self.id,
                     f"plural_{self.id}_{arg}",
                     self.argtype,
@@ -156,7 +155,7 @@ class Plural(Slot):
                 ))
             options.append(current_choice)
 
-        options.append([FuncParam(
+        options.append([LeafParam(
             self.id,
             f"plural_{self.id}_listref",
             f"LIST",
@@ -188,7 +187,7 @@ class Tag(Slot):
     def permutation_options(self) -> Permute[FuncParam]:
         return [
             [
-                FuncParam(
+                LeafParam(
                     self.id,
                     f"tag{self.id}",
                     "TEXT",
@@ -201,18 +200,20 @@ class Tag(Slot):
 
 @dataclass
 class Variant(Slot):
-    variants: list[SlotSet]
+    variants: list[tuple[int, SlotSet]]
 
-    def __init__(self, variants: list[SlotSet]):
-        self.variants = list(filter(lambda x: x is not None, variants))
+    def __init__(self, id: int, variants: list[tuple[int, SlotSet]]):
+        self.id = id
+        self.variants = list(variants)
 
     def permutation_options(self) -> Permute[FuncParam]:
         perms: Permute[FuncParam] = []
 
-        for variant in self.variants:
-            variant_options: list[Permute[FuncParam]] = list(map(lambda x: x.permutation_options(), variant))
+        for variant_id, variant in self.variants:
+            variant_options: list[Permute[FuncParam]] = [slot.permutation_options() for slot in variant]
             for combo in permute(variant_options):
-                perms.append([param for param_set in combo for param in param_set])
+                flat = [param for param_set in combo for param in param_set]
+                perms.append([ChoiceParam(self.id, f"choice{self.id}", variant_id, flat)])
 
         return perms
 
@@ -229,7 +230,7 @@ class FuncSignature:
         self.params = params.copy()
         self.returns = "Unit"
         for param in self.params:
-            if isinstance(param.slot, Singleton) and param.type == "VARIABLE":
+            if isinstance(param, LeafParam) and isinstance(param.slot, Singleton) and param.type == "VARIABLE":
                 self.returns = "T"
                 param.return_in = True
 
@@ -253,33 +254,56 @@ class FuncSignature:
         out_str += f'\n        {code_block_map[self.codeblock]}("{self.action_name}", args {{'
         pidx = 0
         param_iter = ListIter(self.params)
-        try:
-            while True:
-                param = param_iter.next()
-                if isinstance(param.slot, Singleton):
-                    out_str += '\n            '
-                    out_str += f'singleton("{param.slot.id}", params[{pidx}])'
 
-                if isinstance(param.slot, Plural):
-                    out_str += '\n            '
+        def emit_single_param(param: LeafParam, param_iter: ListIter[FuncParam]):
+            nonlocal pidx
+            nonlocal out_str
+
+            if isinstance(param.slot, Singleton):
+                out_str += '\n            '
+                out_str += f'singleton("{param.slot.id}", params[{pidx}])'
+
+            if isinstance(param.slot, Plural):
+                out_str += '\n            '
+                if param.symbol == "pl":
+                    out_str += f'pluralListRef("{param.slot.id}", params[{pidx}])'
+                    pidx += 1
+                else:
                     out_str += f'plural("{param.slot.id}", listOf(params[{pidx}]'
                     pidx += 1
                     while True:
                         peeking = param_iter.peek()
-                        if peeking is not None and peeking.slot is param.slot:
+                        if peeking is not None and isinstance(peeking, LeafParam) and peeking.slot is param.slot:
                             _ = param_iter.next()
                             out_str += f', params[{pidx}]'
                             pidx += 1
                         else:
                             out_str += '))'
                             break
-                    # pidx already points at the next param
-                    continue
+                return
 
-                if isinstance(param.slot, Tag):
+            if isinstance(param.slot, Tag):
+                out_str += '\n            '
+                out_str += f'singleton("{param.slot.id}", blockTag("{param.slot.name}", "{param.slot.default}", params[{pidx}], {param.slot.chest_slot}))'
+            pidx += 1
+
+        try:
+            while True:
+                param = param_iter.next()
+                if isinstance(param, LeafParam):
+                    emit_single_param(param, param_iter)
+                if isinstance(param, ChoiceParam):
                     out_str += '\n            '
-                    out_str += f'singleton("{param.slot.id}", blockTag("{param.slot.name}", "{param.slot.default}", params[{pidx}], {param.slot.chest_slot}))'
-                pidx += 1
+                    out_str += f'choice("{param.id}", {param.variant_id}, '
+                    out_str += 'args {'
+                    out_str += '\n            '
+                    sub_iter = ListIter(param.subparam)
+                    while sub_iter.peek() is not None:
+                        subv = sub_iter.next()
+                        if isinstance(subv, LeafParam):
+                            emit_single_param(subv, sub_iter)
+                    out_str += '\n            '
+                    out_str += '})'
         except StopIteration:
             pass
 
@@ -311,8 +335,15 @@ class ListIter[T]:
         except IndexError:
             return None
 
-@dataclass
 class FuncParam:
+    id: int
+    name: str
+
+    def argstr(self) -> str:
+        pass
+
+@dataclass
+class LeafParam(FuncParam):
     # corresponding code slot id
     id: int
     # name of the param
@@ -337,7 +368,29 @@ class FuncParam:
         self.mark_optional = mark_optional
         self.return_in = False
 
+    def argstr(self) -> str:
+        pass
 
+
+@dataclass
+class ChoiceParam(FuncParam):
+    # corresponding code slot id
+    id: int
+    # name of the param
+    name: str
+    # id of the choice
+    variant_id: int
+    # subparameters of the variant
+    subparam: list[FuncParam]
+
+    def __init__(self, id: int, name: str, variant_id: int, subparam: list[FuncParam]):
+        self.id = id
+        self.name = name
+        self.variant_id = variant_id
+        self.subparam = subparam
+
+    def argstr(self) -> str:
+        pass
 
 
 def main():
@@ -407,7 +460,13 @@ def permute[T](l: list[list[T]]) -> list[list[T]]:
 def collect_symbols(set: ParamSet) -> str:
     sb = ""
     for param in set:
-        sb += param.symbol
+        if isinstance(param, LeafParam):
+            sb += param.symbol
+        if isinstance(param, ChoiceParam):
+            sb += f"v{param.variant_id}"
+            for subv in param.subparam:
+                if isinstance(subv, LeafParam):
+                    sb += subv.symbol
     return sb
 
 def sanitize_name(name: str) -> str:
@@ -425,13 +484,17 @@ def sanitize_name(name: str) -> str:
 def collect_kotlin_sig(set: ParamSet) -> str:
     out = []
     for param in set:
-        if param.mark_optional:
-            if param.type.endswith("?"):
-                out.append(f"{param.name}: {type_map[param.type]} = null")
+        if isinstance(param, LeafParam):
+            if param.mark_optional:
+                if param.type.endswith("?"):
+                    out.append(f"{param.name}: {type_map[param.type]} = null")
+                else:
+                    out.append(f"{param.name}: {type_map[param.type]}? = null")
             else:
-                out.append(f"{param.name}: {type_map[param.type]}? = null")
-        else:
-            out.append(f"{param.name}: {type_map[param.type]}")
+                out.append(f"{param.name}: {type_map[param.type]}")
+        if isinstance(param, ChoiceParam):
+            if param.subparam:
+                out.append(collect_kotlin_sig(param.subparam))
     return ", ".join(out)
 
 def get_signatures(action: dict, sets: list[Permute[FuncParam]]) -> list[FuncSignature]:

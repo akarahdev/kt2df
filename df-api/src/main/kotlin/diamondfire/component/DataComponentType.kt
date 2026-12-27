@@ -4,7 +4,7 @@ import diamondfire.intrinsics.codeblocks.ENTITY_ACTION__SetName__tsc
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_HiddenComponents_tsvsipl
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE__GetItemLore__svsi
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE__GetItemName__svsi
-import diamondfire.intrinsics.codeblocks.SET_VARIABLE__SetItemLore__svsipl
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE__SetItemLore__svsiv1pl
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE__SetItemName__svsip1
 import diamondfire.intrinsics.codeblocks.phantom
 import diamondfire.values.Entity
@@ -72,7 +72,7 @@ internal object LoreComponent : ItemComponent<List<Text>> {
         value: List<Text>
     ): Item {
         val out: Item = phantom()
-        SET_VARIABLE__SetItemLore__svsipl(out, item, value)
+        SET_VARIABLE__SetItemLore__svsiv1pl(out, item, value)
         return out
     }
 

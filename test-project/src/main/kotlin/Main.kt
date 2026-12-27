@@ -15,7 +15,7 @@ fun onJoin(event: PlayerJoinEvent) {
     val sword = Item("diamond_sword")
         .with(DataComponent.NAME, Text("cool sword"))
         .with(DataComponent.LORE, list)
-        .with(DataComponent.HIDDEN_COMPONENTS, listOf(DataComponent.LORE))
+//        .with(DataComponent.HIDDEN_COMPONENTS, listOf(DataComponent.LORE))
 
     event.player().inventory().addItem(sword)
     event.player().sendMessage(Text(list))
