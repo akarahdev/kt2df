@@ -59,6 +59,8 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
          * since functions that no call matches are removed.
          *
          * @param overridableClass Replaces the class of the function, for calls that pick it at runtime.
+         *
+         * TODO: rewrite as human i have like 0 clue whats happening???
          */
         fun callSig(func: IrFunction, overridableClass: String? = null): String {
             val exportName = func.exportName()
