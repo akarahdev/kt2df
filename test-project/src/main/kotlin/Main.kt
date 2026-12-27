@@ -7,12 +7,14 @@ import diamondfire.values.listOf
 
 @EventHandler
 fun onJoin(event: PlayerJoinEvent) {
+    var list = listOf<Text>()
+    for(i in 1..10) {
+        list = list.append(Text(i))
+    }
+
     val sword = Item("diamond_sword")
         .with(DataComponent.NAME, Text("cool sword"))
-
-    val list = listOf<String>()
-        .append("5")
-        .append("10")
+        .with(DataComponent.LORE, list)
 
     event.player().inventory().addItem(sword)
     event.player().sendMessage(Text(list))

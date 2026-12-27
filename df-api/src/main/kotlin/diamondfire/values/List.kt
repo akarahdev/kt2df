@@ -1,7 +1,10 @@
 package diamondfire.values
 
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_AppendValue_svp1
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE_AppendValue_svp2p2
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_CreateList_sv
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE_CreateList_svp1
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE_CreateList_svp2p2
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_GetListValue_svslsn
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_ListLength_svsl
 import diamondfire.intrinsics.codeblocks.phantom
@@ -9,6 +12,32 @@ import diamondfire.intrinsics.codeblocks.phantom
 fun <T> listOf(): List<T> {
     val dfList: List<T> = phantom()
     SET_VARIABLE_CreateList_sv(dfList)
+    return dfList
+}
+
+fun <T> listOf(v1: Text): List<T> {
+    val dfList: List<T> = phantom()
+    SET_VARIABLE_CreateList_svp1(dfList, v1)
+    return dfList
+}
+
+fun <T> listOf(v1: Text, v2: Text): List<T> {
+    val dfList: List<T> = phantom()
+    SET_VARIABLE_CreateList_svp2p2(dfList, v1, v2)
+    return dfList
+}
+
+fun <T> listOf(v1: Text, v2: Text, v3: Text): List<T> {
+    val dfList: List<T> = phantom()
+    SET_VARIABLE_CreateList_svp2p2(dfList, v1, v2)
+    SET_VARIABLE_AppendValue_svp1(dfList, v3)
+    return dfList
+}
+
+fun <T> listOf(v1: Text, v2: Text, v3: Text, v4: Text): List<T> {
+    val dfList: List<T> = phantom()
+    SET_VARIABLE_CreateList_svp2p2(dfList, v1, v2)
+    SET_VARIABLE_AppendValue_svp2p2(dfList, v3, v4)
     return dfList
 }
 
@@ -40,5 +69,20 @@ abstract class List<T> {
         SET_VARIABLE_ListLength_svsl(len, this)
         return len
     }
+
+    operator fun iterator(): Iterator<T> {
+        return ListIterator(this)
+    }
 }
 
+internal class ListIterator<T>(val list: List<T>, var idx: Int = 1) : Iterator<T> {
+    override fun next(): T {
+        val elem = list.get(idx)!!
+        idx++
+        return elem
+    }
+
+    override fun hasNext(): Boolean {
+        return idx <= this.list.length()
+    }
+}

@@ -380,6 +380,11 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
         val objectVar = VariableItem("object.$fqName", VariableItem.Scope.GAME)
         data.ifVar("VarExists", args { singleton(objectVar) }, "NOT") {
             data.setVar("CreateDict", args { singleton(objectVar) })
+            data.setVar("SetDictValue", args {
+                singleton(objectVar);
+                singleton(StringItem("__class"))
+                singleton(StringItem(expression.symbol.owner.kotlinFqName.asString()))
+            })
 
             val retVar = data.tempVar()
 

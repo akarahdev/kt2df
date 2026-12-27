@@ -1,11 +1,17 @@
 package diamondfire.component
 
 import diamondfire.intrinsics.codeblocks.ENTITY_ACTION__SetName__tsc
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE_AddItemLore_svsip1
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE__GetItemLore__svsi
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE__GetItemName__svsi
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE__SetItemLore__svsi
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE__SetItemLore__svsip1
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE__SetItemLore__svsiscsn
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE__SetItemName__svsip1
 import diamondfire.intrinsics.codeblocks.phantom
 import diamondfire.values.Entity
 import diamondfire.values.Item
+import diamondfire.values.List
 import diamondfire.values.Player
 import diamondfire.values.Text
 import diamondfire.values.gval
@@ -13,6 +19,7 @@ import diamondfire.values.gval
 interface DataComponent<T> {
     companion object {
         val NAME: ItemEntityComponent<Text> = NameComponent
+        val LORE: ItemComponent<List<Text>> = LoreComponent
     }
 }
 
@@ -54,4 +61,25 @@ internal object NameComponent : ItemEntityComponent<Text> {
         entity.deselect()
         return out
     }
+}
+
+internal object LoreComponent : ItemComponent<List<Text>> {
+    override fun applyToItem(
+        item: Item,
+        value: List<Text>
+    ): Item {
+        val out: Item = phantom()
+        SET_VARIABLE__SetItemLore__svsi(out, item)
+        for(entry in value) {
+            SET_VARIABLE_AddItemLore_svsip1(out, out, entry)
+        }
+        return out
+    }
+
+    override fun getFromItem(item: Item): List<Text> {
+        val out: List<Text> = phantom()
+        SET_VARIABLE__GetItemLore__svsi(out, item)
+        return out
+    }
+
 }
