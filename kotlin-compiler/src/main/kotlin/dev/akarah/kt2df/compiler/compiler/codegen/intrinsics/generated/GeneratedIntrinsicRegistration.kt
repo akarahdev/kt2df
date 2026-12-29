@@ -6279,6 +6279,117 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
         })
     }
 
+    register("diamondfire.intrinsics.codeblocks.REPEAT_Adjacent_tttsvsl") {
+        repeat("Adjacent", args {
+            singleton("0", blockTag("Change Location Rotation", "False", params[0], 24))
+            singleton("1", blockTag("Include Origin Block", "False", params[1], 25))
+            singleton("2", blockTag("Pattern", "Adjacent (6 blocks)", params[2], 26))
+            singleton("3", params[3])
+            singleton("4", params[4])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.REPEAT_Path_tsvp1sn") {
+        repeat("Path", args {
+            singleton("0", blockTag("Rotate Location", "False", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2]))
+            singleton("3", params[3])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.REPEAT_Path_tsvp2p2sn") {
+        repeat("Path", args {
+            singleton("0", blockTag("Rotate Location", "False", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2], params[3]))
+            singleton("3", params[4])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.REPEAT_Path_tsvp3p3p3sn") {
+        repeat("Path", args {
+            singleton("0", blockTag("Rotate Location", "False", params[0], 26))
+            singleton("1", params[1])
+            plural("2", listOf(params[2], params[3], params[4]))
+            singleton("3", params[5])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.REPEAT_Path_tsvplsn") {
+        repeat("Path", args {
+            singleton("0", blockTag("Rotate Location", "False", params[0], 26))
+            singleton("1", params[1])
+            pluralListRef("2", params[2])
+            singleton("3", params[3])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.REPEAT_Multiple_svsn") {
+        repeat("Multiple", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.REPEAT_Grid_svslsl") {
+        repeat("Grid", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            singleton("2", params[2])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.REPEAT_DoWhile_") {
+        repeat("DoWhile", args {
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.REPEAT_While_") {
+        repeat("While", args {
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.REPEAT_ForEach_tsvsl") {
+        repeat("ForEach", args {
+            singleton("0", blockTag("Allow List Changes", "True", params[0], 26))
+            singleton("1", params[1])
+            singleton("2", params[2])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.REPEAT_Sphere_tsvslsnsn") {
+        repeat("Sphere", args {
+            singleton("0", blockTag("Point Locations Inwards", "False", params[0], 26))
+            singleton("1", params[1])
+            singleton("2", params[2])
+            singleton("3", params[3])
+            singleton("4", params[4])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.REPEAT_Forever_") {
+        repeat("Forever", args {
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.REPEAT__Range__svsnsnsn") {
+        repeat(" Range ", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            singleton("2", params[2])
+            singleton("3", params[3])
+        })
+    }
+
+    register("diamondfire.intrinsics.codeblocks.REPEAT_ForEachEntry_svsvsd") {
+        repeat("ForEachEntry", args {
+            singleton("0", params[0])
+            singleton("1", params[1])
+            singleton("2", params[2])
+        })
+    }
+
     register("diamondfire.intrinsics.codeblocks.ENTITY_ACTION_DispRotationEuler_tv0sv") {
         entityAction("DispRotationEuler", args {
             singleton("0", blockTag("Rotation Type", "Left Rotation", params[0], 26))

@@ -47,7 +47,8 @@ code_block_map = {
     "IF VARIABLE": "ifVar",
     "SET VARIABLE": "setVar",
     "SELECT OBJECT": "selectObject",
-    "CONTROL": "control"
+    "CONTROL": "control",
+    "REPEAT": "repeat"
 }
 
 class Slot(abc.ABC):
@@ -402,7 +403,7 @@ def main():
     for action in actions:
         block = action["codeblockName"]
 
-        if block in ["REPEAT", "CALL FUNCTION", "FUNCTION",
+        if block in ["CALL FUNCTION", "FUNCTION",
                      "PROCESS", "START PROCESS",
                      "PLAYER EVENT", "ENTITY EVENT", "GAME EVENT"]:
             continue
