@@ -59,9 +59,14 @@ fun main(args: Array<String>) {
     }
 
     val entrypoints1 = entrypointMap.values.flatten().toSet()
-    for (opt in TemplateOptimization.pipeline(entrypoints1)) {
-        datas = opt.optimizeAll(datas).toMutableList()
+
+    val enableOpts = true
+    if(enableOpts) {
+        for (opt in TemplateOptimization.pipeline(entrypoints1)) {
+            datas = opt.optimizeAll(datas).toMutableList()
+        }
     }
+
 
 
     val coreTemplates: List<CodeTemplate> = datas.map { CodeTemplate("kt2df", "1", 1, it) }

@@ -1,5 +1,6 @@
 package dev.akarah.kt2df.compiler.compiler.codegen
 
+import dev.akarah.kt2df.compiler.codetemplate.CodeData
 import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
 import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
 import dev.akarah.kt2df.compiler.codetemplate.block.Control
@@ -18,6 +19,7 @@ import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicCtx
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicRegistry
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
+import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -32,6 +34,7 @@ import org.jetbrains.kotlin.ir.expressions.IrDoWhileLoop
 import org.jetbrains.kotlin.ir.expressions.IrErrorCallExpression
 import org.jetbrains.kotlin.ir.expressions.IrErrorExpression
 import org.jetbrains.kotlin.ir.expressions.IrExpressionBody
+import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrGetField
 import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
@@ -51,8 +54,12 @@ import org.jetbrains.kotlin.ir.util.properties
 import org.jetbrains.kotlin.ir.visitors.IrVisitor
 import org.jetbrains.kotlin.name.Name
 import kotlin.math.exp
+import kotlin.uuid.Uuid
 
-class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
+class TGExprCodegen(
+    val file: IrFile,
+    val extraTemplates: MutableList<CodeData> = mutableListOf()
+) : IrVisitor<VarItem, CodegenCtx>() {
     companion object {
         /**
          * The name that a function is defined and called with. Definitions and calls must both use this,
@@ -62,10 +69,16 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
          *
          * TODO: rewrite as human i have like 0 clue whats happening???
          */
-        fun callSig(func: IrFunction, overridableClass: String? = null): String {
+        fun callSig(func: IrFunction, overridableClass: String? = null, overridableName: String? = null): String {
             val exportName = func.exportName()
+
+            val baseName = when {
+                overridableName != null -> overridableName
+                else -> func.name.asString()
+            }
+
             val name = when {
-                overridableClass != null -> "$overridableClass.${func.name.asString()}"
+                overridableClass != null -> "$overridableClass.$baseName"
                 else -> exportName ?: func.kotlinFqName.asString()
             }
 
@@ -396,6 +409,28 @@ class TGExprCodegen : IrVisitor<VarItem, CodegenCtx>() {
                 }
             )
         }
+
+        return objectVar
+    }
+
+    override fun visitFunctionExpression(expression: IrFunctionExpression, data: CodegenCtx): VarItem {
+        val className = expression.hashCode().toString()
+
+        val objectVar = data.tempVar()
+        data.setVar("CreateDict", args { singleton(objectVar) })
+        data.setVar("SetDictValue", args {
+            singleton(objectVar);
+            singleton(StringItem("__class"))
+            singleton(StringItem(className))
+        })
+
+        val disp = TGFileDispatcher(
+            this.extraTemplates,
+            mutableMapOf(),
+            this.file
+        )
+
+        disp.processFunction(expression.function, className, "invoke")
 
         return objectVar
     }

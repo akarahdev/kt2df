@@ -76,7 +76,7 @@ class TGFileDispatcher(
         ctx.emit(dev.akarah.kt2df.compiler.codetemplate.block.Function(name, args))
 
         try {
-            body.accept(TGExprCodegen(), ctx)
+            body.accept(TGExprCodegen(this.file), ctx)
         } catch (e: Exception) {
             PluginRegistrar.configuration.reportException(e)
         }
@@ -84,13 +84,13 @@ class TGFileDispatcher(
         templates.add(CodeData(ctx.blocks))
     }
 
-    private fun processFunction(function: IrSimpleFunction) {
+    fun processFunction(function: IrSimpleFunction, overrideClass: String? = null, overrideName: String? = null): CodeData? {
         if(function.isFakeOverride) {
-            return
+            return null
         }
 
         val ctx = CodegenCtx()
-        val body = function.body ?: return
+        val body = function.body ?: return null
 
         val args = mutableListOf<ParameterItem>()
         args.add(ParameterItem("return", DfType.VARIABLE))
@@ -113,10 +113,10 @@ class TGFileDispatcher(
 
         val noExport = function.annotations.findByClass("diamondfire.intrinsics.annotations.NoExport")
         if(noExport != null) {
-            return
+            return null
         }
 
-        val name = TGExprCodegen.callSig(function)
+        val name = TGExprCodegen.callSig(function, overrideClass, overrideName)
 
         ctx.emit(Function(name, args))
 
@@ -127,7 +127,7 @@ class TGFileDispatcher(
                     "Event handlers must have 1 parameter",
                     function.getCompilerMessageLocation(this.file)
                 )
-                return
+                return null
             }
             val firstParamClass = function.parameters[0].type.classFqName!!.asString()
             if(eventFunctions[firstParamClass] == null) {
@@ -136,13 +136,17 @@ class TGFileDispatcher(
             eventFunctions[firstParamClass]!!.add(name)
         }
 
+        val codegen = TGExprCodegen(this.file)
         try {
-            body.accept(TGExprCodegen(), ctx)
+            body.accept(codegen, ctx)
         } catch (e: Exception) {
             PluginRegistrar.configuration.reportException(e)
         }
 
         templates.add(CodeData(ctx.blocks))
+        templates.addAll(codegen.extraTemplates)
+
+        return CodeData(ctx.blocks)
     }
 
     public fun makeStorage(): FileStorage {
