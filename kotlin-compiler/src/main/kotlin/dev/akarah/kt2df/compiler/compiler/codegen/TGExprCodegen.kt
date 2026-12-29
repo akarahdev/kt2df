@@ -18,12 +18,15 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicCtx
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicRegistry
 import org.jetbrains.kotlin.ir.IrElement
+import org.jetbrains.kotlin.ir.builders.declarations.IrClassBuilder
 import org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
+import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.declarations.impl.IrClassImpl
 import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
@@ -409,28 +412,6 @@ class TGExprCodegen(
                 }
             )
         }
-
-        return objectVar
-    }
-
-    override fun visitFunctionExpression(expression: IrFunctionExpression, data: CodegenCtx): VarItem {
-        val className = expression.hashCode().toString()
-
-        val objectVar = data.tempVar()
-        data.setVar("CreateDict", args { singleton(objectVar) })
-        data.setVar("SetDictValue", args {
-            singleton(objectVar);
-            singleton(StringItem("__class"))
-            singleton(StringItem(className))
-        })
-
-        val disp = TGFileDispatcher(
-            this.extraTemplates,
-            mutableMapOf(),
-            this.file
-        )
-
-        disp.processFunction(expression.function, className, "invoke")
 
         return objectVar
     }

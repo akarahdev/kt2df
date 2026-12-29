@@ -6,6 +6,7 @@ import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.visitors.acceptVoid
+import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
 import java.io.File
 
 class CodeTemplateGeneratorExtension(val storageDir: File, val projectDir: File) : IrGenerationExtension {
@@ -15,6 +16,8 @@ class CodeTemplateGeneratorExtension(val storageDir: File, val projectDir: File)
         pluginContext: IrPluginContext
     ) {
         val dispatcher = TGDispatcher()
+
+        moduleFragment.transformChildrenVoid(ClosureLowering(pluginContext))
         moduleFragment.acceptVoid(dispatcher)
 
         for(file in dispatcher.storage) {

@@ -6,13 +6,17 @@ import diamondfire.values.Player
 import diamondfire.values.Text
 import diamondfire.values.listOf
 
-fun lambdaTest(player: Player, lambda: () -> Int) {
-    player.sendMessage(Text(lambda()))
+fun lambdaTest(player: Player, lambda: (Int) -> Int) {
+    player.sendMessage(Text(lambda(5)))
+}
+
+fun lambdaTest2(player: Player, lambda: (Int) -> Int) {
+    player.sendMessage(Text(lambda(5)))
 }
 
 @EventHandler
 fun onJoin(event: PlayerJoinEvent) {
-    lambdaTest(event.player()) { 5 }
-    lambdaTest(event.player()) { 10 }
-    lambdaTest(event.player()) { 15 }
+    lambdaTest(event.player()) { it * 2 }
+    lambdaTest2(event.player()) { it * 4 }
+    lambdaTest2(event.player()) { it * 2 }
 }
