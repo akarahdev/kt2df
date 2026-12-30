@@ -13,10 +13,10 @@ fun IntrinsicRegistry.blocks() {
     register("diamondfire.intrinsics.codeblocks.BRACKET_Close_Norm") {
         emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
     }
-    register("diamondfire.intrinsics.codeblocks.BRACKET_Repeat_Norm") {
+    register("diamondfire.intrinsics.codeblocks.BRACKET_Open_Repeat") {
         emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.REPEAT))
     }
-    register("diamondfire.intrinsics.codeblocks.BRACKET_Repeat_Norm") {
+    register("diamondfire.intrinsics.codeblocks.BRACKET_Open_Repeat") {
         emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.REPEAT))
     }
     registerInlining("diamondfire.intrinsics.codeblocks.phantom") { PhantomItem }

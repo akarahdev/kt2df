@@ -7,7 +7,7 @@ import kotlin.to
 
 object EventData {
     val eventTypeMap = mapOf<String, TemplateElement>(
-        "diamondfire.events.game.PlotStartupEvent" to GameEvent("PlotStartupEvent"),
+        "diamondfire.events.game.PlotStartupEvent" to GameEvent("PlotStartup"),
         "diamondfire.events.player.PlayerJoinEvent" to PlayerEvent("Join"),
         "diamondfire.events.player.PlayerCommandEvent" to PlayerEvent("Command")
     )

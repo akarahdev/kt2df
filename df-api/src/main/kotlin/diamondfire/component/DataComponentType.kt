@@ -71,7 +71,7 @@ internal object NameComponent : ItemEntityComponent<Text> {
     override fun getFromEntity(entity: Entity): Text {
         var out: Text = phantom()
         entity.select()
-        out = gval("Name", "Selection")
+        out = gval("Name ", "Selection")
         entity.deselect()
         return out
     }

@@ -61,6 +61,7 @@ fun IntrinsicRegistry.arithmetic() {
             setVar("RoundNumber", args {
                 singleton(blockTag("Round Mode", "Nearest"))
                 singleton(returnIn)
+                singleton(params[0])
             })
         }
         register("$clazz.toDouble") {}
