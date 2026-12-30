@@ -5,5 +5,5 @@ import diamondfire.values.Text
 
 @EventHandler
 fun onJoin(event: PlayerJoinEvent) {
-
+    null!!
 }

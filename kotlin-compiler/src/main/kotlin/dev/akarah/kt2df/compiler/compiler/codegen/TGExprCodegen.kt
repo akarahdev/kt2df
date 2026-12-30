@@ -27,6 +27,7 @@ import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.declarations.impl.IrClassImpl
+import org.jetbrains.kotlin.ir.declarations.nameWithPackage
 import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
@@ -36,6 +37,7 @@ import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrDoWhileLoop
 import org.jetbrains.kotlin.ir.expressions.IrErrorCallExpression
 import org.jetbrains.kotlin.ir.expressions.IrErrorExpression
+import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrExpressionBody
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrGetField
@@ -46,6 +48,7 @@ import org.jetbrains.kotlin.ir.expressions.IrReturn
 import org.jetbrains.kotlin.ir.expressions.IrSetField
 import org.jetbrains.kotlin.ir.expressions.IrSetValue
 import org.jetbrains.kotlin.ir.expressions.IrStringConcatenation
+import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.IrWhen
 import org.jetbrains.kotlin.ir.expressions.IrWhileLoop
@@ -135,7 +138,19 @@ class TGExprCodegen(
     }
 
     override fun visitTypeOperator(expression: IrTypeOperatorCall, data: CodegenCtx): VarItem {
-        return expression.argument.accept(this, data)
+        return when(expression.operator) {
+            IrTypeOperator.CAST -> expression.argument.accept(this, data)
+            IrTypeOperator.IMPLICIT_CAST -> expression.argument.accept(this, data)
+            IrTypeOperator.IMPLICIT_NOTNULL -> TODO()
+            IrTypeOperator.IMPLICIT_COERCION_TO_UNIT -> data.UNIT
+            IrTypeOperator.IMPLICIT_INTEGER_COERCION -> expression.argument.accept(this, data)
+            IrTypeOperator.SAFE_CAST -> TODO()
+            IrTypeOperator.INSTANCEOF -> TODO()
+            IrTypeOperator.NOT_INSTANCEOF -> TODO()
+            IrTypeOperator.SAM_CONVERSION -> TODO()
+            IrTypeOperator.IMPLICIT_DYNAMIC_CAST -> TODO()
+            IrTypeOperator.REINTERPRET_CAST -> TODO()
+        }
     }
 
     override fun visitGetValue(expression: IrGetValue, data: CodegenCtx): VarItem {
@@ -188,8 +203,6 @@ class TGExprCodegen(
         val ourParameters = expression.arguments
         val retVar = data.tempVar()
 
-        val owner = expression.symbol.owner
-
         val args = Args.create()
             .singleton("return", retVar)
 
@@ -240,10 +253,29 @@ class TGExprCodegen(
             }
         )
 
+        if(data.debug) {
+            data.setVar(
+                "AppendValue",
+                Args.create()
+                    .singleton(VariableItem("kt2df.stacktrace", VariableItem.Scope.LOCAL))
+                    .singleton(data.str(
+                        "${this.file.nameWithPackage}:${this.file.fileEntry.getLineNumber(expression.startOffset)}"
+                    ))
+            )
+        }
+
         data.callFunction(
              funcCallSig,
             args
         )
+
+        if(data.debug) {
+            data.setVar(
+                "PopListValue",
+                Args.create()
+                    .singleton(VariableItem("kt2df.stacktrace", VariableItem.Scope.LOCAL))
+            )
+        }
 
         return retVar
     }
