@@ -181,11 +181,11 @@ internal class Effects(private val templates: List<CodeData>) {
         }
         // Virtual calls and overloads: rely on how calls are generated, which names the slots after the
         // parameters. Only the result and the receiver are ever passed by reference. Constructors call
-        // their receiver `local-this`, and always take it by reference.
+        // their receiver `local-<this>`, and always take it by reference.
         return when {
             slot == "return" -> Access.WRITE
             slot == "<this>" -> receiverAccess(call.data.substringAfterLast('.'))
-            slot == "local-this" || slot.toIntOrNull() != null -> Access.REFERENCE
+            slot == "local-<this>" || slot.toIntOrNull() != null -> Access.REFERENCE
             else -> Access.READ
         }
     }

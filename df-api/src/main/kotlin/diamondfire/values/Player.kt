@@ -2,6 +2,7 @@ package diamondfire.values
 
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_GiveItems_p1sn
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SendMessage_tttp1
+import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetSlotItem_sisn
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_Teleport_ttsl
 import diamondfire.intrinsics.codeblocks.SELECT_OBJECT_PlayerName_p1
 import diamondfire.intrinsics.codeblocks.SELECT_OBJECT_Reset_
@@ -30,6 +31,10 @@ class Player(val name: String) : Selection, Audience {
         return PlayerInventory(this.name)
     }
 
+    fun openInventory(inventory: Inventory) {
+        inventory.open(this)
+    }
+
     fun setAttribute(attribute: PlayerAttribute, value: Double) {
         attribute.applyToPlayer(this, value)
     }
@@ -44,9 +49,23 @@ class Player(val name: String) : Selection, Audience {
 }
 
 internal class PlayerInventory(val name: String) : Inventory {
+    override val items: List<Item>
+        get() {
+            select()
+            val out = gval<List<Item>>("Full Inventory Items", "Selection")
+            deselect()
+            return out
+        }
+
     override fun addItem(item: Item) {
         select()
         PLAYER_ACTION_GiveItems_p1sn(item, 1)
+        deselect()
+    }
+
+    override fun setItemInSlot(item: Item, slot: Int) {
+        select()
+        PLAYER_ACTION_SetSlotItem_sisn(item, slot)
         deselect()
     }
 
@@ -56,5 +75,21 @@ internal class PlayerInventory(val name: String) : Inventory {
 
     internal fun deselect() {
         SELECT_OBJECT_Reset_()
+    }
+}
+
+internal class CustomMenu(val rows: Int, override var items: List<Item>) : Inventory {
+    constructor(rows: Int) : this(rows, listOf()) {
+        for(_ in 1..(rows * 9)) {
+            this.items = items.append(Item("air"))
+        }
+    }
+
+    override fun addItem(item: Item) {
+        TODO("Not yet implemented")
+    }
+
+    override fun setItemInSlot(item: Item, slot: Int) {
+        items = items.set(slot, item)
     }
 }

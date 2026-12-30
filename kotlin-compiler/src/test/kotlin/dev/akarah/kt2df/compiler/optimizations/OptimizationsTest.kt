@@ -1569,7 +1569,7 @@ class OptimizationsTest {
             val functions = mutableListOf<CodeData>()
             for(idx in 0..3) {
                 functions.add(template(
-                    "f$idx", ret, ParameterItem("local-this", DfType.VARIABLE), param("a"), param("b")
+                    "f$idx", ret, ParameterItem("local-<this>", DfType.VARIABLE), param("a"), param("b")
                 ) {
                     set(returnVar(), num(idx))
                     statements(random.nextInt(1, 3 + idx * 3), idx, 0, false)
@@ -1644,7 +1644,7 @@ class OptimizationsTest {
                     val [out, self] = names.shuffled(random)
                     callFunction("f${random.nextInt(callable)}", args {
                         singleton("return", lineVar(out))
-                        singleton("local-this", if(random.nextInt(4) == 0) gameVar("g") else lineVar(self))
+                        singleton("local-<this>", if(random.nextInt(4) == 0) gameVar("g") else lineVar(self))
                         singleton("a", value())
                         singleton("b", value())
                     })

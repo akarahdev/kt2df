@@ -63,7 +63,7 @@ class TGFileDispatcher(
 
         val args = mutableListOf<ParameterItem>()
         args.add(ParameterItem("return", DfType.VARIABLE))
-        args.add(ParameterItem(ctx.localVar("this").data, DfType.VARIABLE))
+        args.add(ParameterItem(ctx.localVar("<this>").data, DfType.VARIABLE))
 
         for(parameter in constructor.parameters) {
             args.add(ParameterItem(

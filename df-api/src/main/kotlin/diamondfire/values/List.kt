@@ -7,6 +7,7 @@ import diamondfire.intrinsics.codeblocks.SET_VARIABLE_CreateList_svp1
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_CreateList_svp2p2
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_GetListValue_svslsn
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_ListLength_svsl
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetListValue_svsnsa
 import diamondfire.intrinsics.codeblocks.phantom
 
 fun <T> listOf(): List<T> {
@@ -48,7 +49,13 @@ abstract class List<T> {
         return out
     }
 
-    fun get(index: Int): T? {
+    fun set(idx: Int, elem: T): List<T> {
+        val out = this
+        SET_VARIABLE_SetListValue_svsnsa(out, idx, elem)
+        return out
+    }
+
+    operator fun get(index: Int): T? {
         val len: Int = this.length()
 
         if(index > len) {
@@ -68,6 +75,14 @@ abstract class List<T> {
         val len: Int = phantom()
         SET_VARIABLE_ListLength_svsl(len, this)
         return len
+    }
+
+    fun <U> map(func: (T) -> U): List<U> {
+        var outList = listOf<U>()
+        for(elem in this) {
+            outList = outList.append(func(elem))
+        }
+        return outList
     }
 
     operator fun iterator(): Iterator<T> {

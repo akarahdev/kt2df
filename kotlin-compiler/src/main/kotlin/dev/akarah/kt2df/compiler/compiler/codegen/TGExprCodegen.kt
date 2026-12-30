@@ -263,7 +263,7 @@ class TGExprCodegen(
 
         val args =  Args.create()
             .singleton("return", retVar)
-            .singleton(data.localVar("this").data, allocation)
+            .singleton(data.localVar("<this>").data, allocation)
 
         val varItems = mutableListOf<VarItem>()
 
@@ -288,7 +288,22 @@ class TGExprCodegen(
     }
 
     override fun visitDelegatingConstructorCall(expression: IrDelegatingConstructorCall, data: CodegenCtx): VarItem {
-        // TODO: add delegation
+        val constructor = expression.symbol.owner
+
+        if(constructor.parent.kotlinFqName.asString() == "kotlin.Any") return data.UNIT
+
+        val self = data.localVar("<this>")
+        val args = Args.create()
+            .singleton("return", data.tempVar())
+            .singleton(self.data, self)
+
+        for([idx, parameter] in constructor.parameters.withIndex()) {
+            val value = expression.arguments[idx] ?: parameter.defaultValue!!
+            args.singleton(parameter.name.asString(), value.accept(this, data))
+        }
+
+        data.callFunction(callSig(constructor), args)
+
         return data.UNIT
     }
 
@@ -298,7 +313,7 @@ class TGExprCodegen(
             val result = it.backingField?.initializer?.accept(this, data)
             if(result != null) {
                 data.setVar("SetDictValue", args {
-                    singleton(data.localVar("this"))
+                    singleton(data.localVar("<this>"))
                     singleton(data.str(it.name.asString()))
                     singleton(result)
                 })
@@ -408,7 +423,7 @@ class TGExprCodegen(
                 "${expression.symbol.owner.kotlinFqName.asString()}.<init>()",
                 args {
                     singleton("return", retVar);
-                    singleton(data.localVar("this").data, objectVar)
+                    singleton(data.localVar("<this>").data, objectVar)
                 }
             )
         }
