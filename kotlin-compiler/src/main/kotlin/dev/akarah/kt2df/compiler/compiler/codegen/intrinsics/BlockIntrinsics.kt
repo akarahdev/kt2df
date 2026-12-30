@@ -4,6 +4,7 @@ import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.PhantomItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.StringItem
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicRegistry
 
 fun IntrinsicRegistry.blocks() {
@@ -20,4 +21,11 @@ fun IntrinsicRegistry.blocks() {
         emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.REPEAT))
     }
     registerInlining("diamondfire.intrinsics.codeblocks.phantom") { PhantomItem }
+    registerInlining("diamondfire.intrinsics.codeblocks.gameVar") {
+        return@registerInlining when(val vi = params[0]) {
+            is StringItem -> VariableItem(vi.data, VariableItem.Scope.GAME)
+            is VariableItem -> VariableItem("%var(${vi.data})", VariableItem.Scope.GAME)
+            else -> TODO("um wat")
+        }
+    }
 }

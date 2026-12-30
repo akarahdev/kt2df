@@ -9,3 +9,5 @@ external fun BRACKET_Open_Norm()
 external fun BRACKET_Close_Norm()
 external fun BRACKET_Open_Repeat()
 external fun BRACKET_Close_Repeat()
+
+external fun <T> gameVar(id: String): T
