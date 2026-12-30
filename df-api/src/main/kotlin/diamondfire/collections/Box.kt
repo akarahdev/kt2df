@@ -6,6 +6,14 @@ import diamondfire.intrinsics.codeblocks.SET_VARIABLE_eq_svsa
 import diamondfire.intrinsics.codeblocks.gameVar
 
 class Box<T> {
+    companion object {
+        fun <T> use(value: T, func: (Box<T>) -> Unit) {
+            val box = Box(value)
+            func(box)
+            box.free()
+        }
+    }
+
     val id: String
 
     constructor(value: T) {
