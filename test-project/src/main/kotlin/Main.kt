@@ -16,6 +16,5 @@ fun lambdaTest2(player: Player, lambda: (Int) -> Int) {
 
 @EventHandler
 fun onJoin(event: PlayerJoinEvent) {
-    val incoming = 5
-    lambdaTest(event.player()) { it * incoming }
+    lambdaTest(event.player()) { it }
 }
