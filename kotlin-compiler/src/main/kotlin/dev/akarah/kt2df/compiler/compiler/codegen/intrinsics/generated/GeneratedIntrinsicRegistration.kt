@@ -3,6 +3,7 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
 
         import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicRegistry
         import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
+        import dev.akarah.kt2df.compiler.compiler.codegen.repeat
         fun IntrinsicRegistry.generatedIntrinsics() {
 
     register("diamondfire.intrinsics.codeblocks.IF_ENTITY_IsVehicle_") {
@@ -6280,7 +6281,7 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     }
 
     register("diamondfire.intrinsics.codeblocks.REPEAT_Adjacent_tttsvsl") {
-        repeat("Adjacent", args {
+        this.repeat("Adjacent", args {
             singleton("0", blockTag("Change Location Rotation", "False", params[0], 24))
             singleton("1", blockTag("Include Origin Block", "False", params[1], 25))
             singleton("2", blockTag("Pattern", "Adjacent (6 blocks)", params[2], 26))
@@ -6290,7 +6291,7 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     }
 
     register("diamondfire.intrinsics.codeblocks.REPEAT_Path_tsvp1sn") {
-        repeat("Path", args {
+        this.repeat("Path", args {
             singleton("0", blockTag("Rotate Location", "False", params[0], 26))
             singleton("1", params[1])
             plural("2", listOf(params[2]))
@@ -6299,7 +6300,7 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     }
 
     register("diamondfire.intrinsics.codeblocks.REPEAT_Path_tsvp2p2sn") {
-        repeat("Path", args {
+        this.repeat("Path", args {
             singleton("0", blockTag("Rotate Location", "False", params[0], 26))
             singleton("1", params[1])
             plural("2", listOf(params[2], params[3]))
@@ -6308,7 +6309,7 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     }
 
     register("diamondfire.intrinsics.codeblocks.REPEAT_Path_tsvp3p3p3sn") {
-        repeat("Path", args {
+        this.repeat("Path", args {
             singleton("0", blockTag("Rotate Location", "False", params[0], 26))
             singleton("1", params[1])
             plural("2", listOf(params[2], params[3], params[4]))
@@ -6317,7 +6318,7 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     }
 
     register("diamondfire.intrinsics.codeblocks.REPEAT_Path_tsvplsn") {
-        repeat("Path", args {
+        this.repeat("Path", args {
             singleton("0", blockTag("Rotate Location", "False", params[0], 26))
             singleton("1", params[1])
             pluralListRef("2", params[2])
@@ -6326,14 +6327,14 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     }
 
     register("diamondfire.intrinsics.codeblocks.REPEAT_Multiple_svsn") {
-        repeat("Multiple", args {
+        this.repeat("Multiple", args {
             singleton("0", params[0])
             singleton("1", params[1])
         })
     }
 
     register("diamondfire.intrinsics.codeblocks.REPEAT_Grid_svslsl") {
-        repeat("Grid", args {
+        this.repeat("Grid", args {
             singleton("0", params[0])
             singleton("1", params[1])
             singleton("2", params[2])
@@ -6341,17 +6342,17 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     }
 
     register("diamondfire.intrinsics.codeblocks.REPEAT_DoWhile_") {
-        repeat("DoWhile", args {
+        this.repeat("DoWhile", args {
         })
     }
 
     register("diamondfire.intrinsics.codeblocks.REPEAT_While_") {
-        repeat("While", args {
+        this.repeat("While", args {
         })
     }
 
     register("diamondfire.intrinsics.codeblocks.REPEAT_ForEach_tsvsl") {
-        repeat("ForEach", args {
+        this.repeat("ForEach", args {
             singleton("0", blockTag("Allow List Changes", "True", params[0], 26))
             singleton("1", params[1])
             singleton("2", params[2])
@@ -6359,7 +6360,7 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     }
 
     register("diamondfire.intrinsics.codeblocks.REPEAT_Sphere_tsvslsnsn") {
-        repeat("Sphere", args {
+        this.repeat("Sphere", args {
             singleton("0", blockTag("Point Locations Inwards", "False", params[0], 26))
             singleton("1", params[1])
             singleton("2", params[2])
@@ -6369,12 +6370,12 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     }
 
     register("diamondfire.intrinsics.codeblocks.REPEAT_Forever_") {
-        repeat("Forever", args {
+        this.repeat("Forever", args {
         })
     }
 
     register("diamondfire.intrinsics.codeblocks.REPEAT__Range__svsnsnsn") {
-        repeat(" Range ", args {
+        this.repeat(" Range ", args {
             singleton("0", params[0])
             singleton("1", params[1])
             singleton("2", params[2])
@@ -6383,7 +6384,7 @@ package dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.generated
     }
 
     register("diamondfire.intrinsics.codeblocks.REPEAT_ForEachEntry_svsvsd") {
-        repeat("ForEachEntry", args {
+        this.repeat("ForEachEntry", args {
             singleton("0", params[0])
             singleton("1", params[1])
             singleton("2", params[2])

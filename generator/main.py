@@ -48,7 +48,7 @@ code_block_map = {
     "SET VARIABLE": "setVar",
     "SELECT OBJECT": "selectObject",
     "CONTROL": "control",
-    "REPEAT": "repeat"
+    "REPEAT": "this.repeat"
 }
 
 class Slot(abc.ABC):
@@ -445,6 +445,7 @@ def main():
         f.write("""
         import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicRegistry
         import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
+        import dev.akarah.kt2df.compiler.compiler.codegen.repeat
         """)
         f.write("fun IntrinsicRegistry.generatedIntrinsics() {\n")
         for sig in signatures:

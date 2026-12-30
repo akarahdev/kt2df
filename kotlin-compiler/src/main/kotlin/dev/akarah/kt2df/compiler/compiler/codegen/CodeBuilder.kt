@@ -202,6 +202,10 @@ fun <T : CodeBuilder> T.elseBlock(block: T.() -> Unit) {
     emit(Bracket(Bracket.Direction.CLOSE, Bracket.Kind.NORMAL))
 }
 
+fun <T : CodeBuilder> T.repeat(action: String, args: Args) {
+    emit(Repeat(action, args))
+}
+
 fun <T : CodeBuilder> T.repeat(action: String, args: Args, block: T.() -> Unit) {
     emit(Repeat(action, args))
     emit(Bracket(Bracket.Direction.OPEN, Bracket.Kind.REPEAT))
