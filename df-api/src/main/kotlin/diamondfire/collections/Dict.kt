@@ -1,4 +1,4 @@
-package diamondfire.values
+package diamondfire.collections
 
 import diamondfire.intrinsics.annotations.NoExport
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_CreateDict_svslsl

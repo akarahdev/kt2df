@@ -1,10 +1,10 @@
 package diamondfire.values
 
 import diamondfire.component.EntityComponent
-import diamondfire.component.ItemComponent
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_Teleport_ttsl
 import diamondfire.intrinsics.codeblocks.SELECT_OBJECT_EntityUUID_p1
 import diamondfire.intrinsics.codeblocks.SELECT_OBJECT_Reset_
+import diamondfire.math.Location
 
 class Entity(val name: String) : Selection {
     override fun teleport(loc: Location) {

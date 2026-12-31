@@ -13,11 +13,11 @@ import diamondfire.intrinsics.codeblocks.SET_VARIABLE__SetItemLore__svsiv1pl
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE__SetItemName__svsip1
 import diamondfire.intrinsics.codeblocks.phantom
 import diamondfire.values.Entity
-import diamondfire.values.Item
-import diamondfire.values.List
+import diamondfire.item.Item
+import diamondfire.collections.List
 import diamondfire.values.Text
 import diamondfire.values.gval
-import diamondfire.values.listOf
+import diamondfire.collections.listOf
 
 interface DataComponent<T> {
     companion object {

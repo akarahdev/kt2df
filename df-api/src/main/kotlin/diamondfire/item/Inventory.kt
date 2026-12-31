@@ -1,11 +1,10 @@
-package diamondfire.values
+package diamondfire.item
 
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_ExpandInv_p1
-import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_ExpandInv_pl
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetMenuItem_snsi
-import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetSlotItem_sisn
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_ShowInv_p1
-import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_ShowInv_pl
+import diamondfire.collections.List
+import diamondfire.values.Player
 
 interface Inventory {
     val items: List<Item>

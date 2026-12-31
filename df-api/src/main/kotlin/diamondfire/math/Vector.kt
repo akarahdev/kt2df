@@ -1,6 +1,5 @@
-package diamondfire.values
+package diamondfire.math
 
-import diamondfire.intrinsicImplementation
 import diamondfire.intrinsics.annotations.NoExport
 
 @NoExport

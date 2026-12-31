@@ -1,11 +1,16 @@
 package diamondfire.values
 
+import diamondfire.collections.List
+import diamondfire.collections.listOf
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_GiveItems_p1sn
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SendMessage_tttp1
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetSlotItem_sisn
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_Teleport_ttsl
 import diamondfire.intrinsics.codeblocks.SELECT_OBJECT_PlayerName_p1
 import diamondfire.intrinsics.codeblocks.SELECT_OBJECT_Reset_
+import diamondfire.item.Inventory
+import diamondfire.item.Item
+import diamondfire.math.Location
 
 class Player(val name: String) : Selection, Audience {
     override fun teleport(loc: Location) {

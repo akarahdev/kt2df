@@ -1,4 +1,4 @@
-package diamondfire.values
+package diamondfire.collections
 
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_AppendValue_svp1
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_AppendValue_svp2p2

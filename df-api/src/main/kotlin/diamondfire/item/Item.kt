@@ -1,6 +1,5 @@
-package diamondfire.values
+package diamondfire.item
 
-import diamondfire.component.ItemComponent
 import diamondfire.component.ItemReadComponent
 import diamondfire.component.ItemWriteComponent
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemAmount_svsisn

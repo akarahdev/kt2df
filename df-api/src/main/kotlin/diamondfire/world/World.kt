@@ -1,13 +1,15 @@
 package diamondfire.values
 
+import diamondfire.collections.List
 import diamondfire.intrinsics.codeblocks.CONTROL_Wait_tsn
 import diamondfire.intrinsics.codeblocks.SELECT_OBJECT_AllEntities_
 import diamondfire.intrinsics.codeblocks.SELECT_OBJECT_Reset_
+import diamondfire.item.Inventory
 
-interface Plot {
+interface World {
     companion object {
-        fun get(): Plot {
-            return PlotImpl
+        fun get(): World {
+            return WorldImpl
         }
     }
 
@@ -32,6 +34,6 @@ interface Plot {
     }
 }
 
-internal object PlotImpl : Plot {
+internal object WorldImpl : World {
 
 }

@@ -1,13 +1,25 @@
-package diamondfire.values
+package diamondfire.math
 
 import diamondfire.intrinsics.annotations.NoExport
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_Distance_tsvslsl
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_GetCoord_ttsvsl
+import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetAllCoords_tsvv1snsnsnsnsn
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetCoord_ttsvslsn
 import diamondfire.intrinsics.codeblocks.phantom
 
-@NoExport
-external fun loc(x: Double = 0.0, y: Double = 0.0, z: Double = 0.0, pitch: Double = 0.0, yaw: Double = 0.0): Location
+fun Location(x: Double = 0.0, y: Double = 0.0, z: Double = 0.0, pitch: Double = 0.0, yaw: Double = 0.0): Location {
+    val out: Location = phantom()
+    SET_VARIABLE_SetAllCoords_tsvv1snsnsnsnsn(
+        "Plot coordinates",
+        out,
+        x,
+        y,
+        z,
+        pitch,
+        yaw
+    )
+    return out
+}
 
 abstract class Location {
     val x: Double
