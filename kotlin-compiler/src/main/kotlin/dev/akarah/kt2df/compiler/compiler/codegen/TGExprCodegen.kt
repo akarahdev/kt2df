@@ -273,6 +273,7 @@ class TGExprCodegen(
             data.setVar(
                 "PopListValue",
                 Args.create()
+                    .singleton(VariableItem("_", VariableItem.Scope.LINE))
                     .singleton(VariableItem("kt2df.stacktrace", VariableItem.Scope.LOCAL))
             )
         }
