@@ -22,6 +22,7 @@ import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.declarations.nameWithPackage
 import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
+import org.jetbrains.kotlin.ir.expressions.IrBranch
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
@@ -408,21 +409,25 @@ class TGExprCodegen(
     override fun visitWhen(expression: IrWhen, data: CodegenCtx): VarItem {
         val out = data.tempVar()
 
-        data.repeat("Forever", args {}) {
-            for(branch in expression.branches) {
-                val condValue = branch.condition.accept(this@TGExprCodegen, data)
-                data.ifVar("=", args { singleton(condValue); plural(data.TRUE); }) {
-                    data.setVar("=", args {
-                        singleton(out);
-                        singleton(branch.result.accept(this@TGExprCodegen, data))
-                    })
-                    data.control("StopRepeat", args {})
-                }
-            }
+        handleWhenRecursively(out, data, expression.branches.iterator())
 
-            data.emit(Control("StopRepeat", Args.create()))
-        }
         return out
+    }
+
+    fun handleWhenRecursively(out: VariableItem, data: CodegenCtx, iter: Iterator<IrBranch>) {
+        if(iter.hasNext()) {
+            val branch = iter.next()
+            val condValue = branch.condition.accept(this@TGExprCodegen, data)
+            data.ifVar("=", args { singleton(condValue); plural(data.TRUE); }) {
+                data.setVar("=", args {
+                    singleton(out);
+                    singleton(branch.result.accept(this@TGExprCodegen, data))
+                })
+            }
+            data.elseBlock {
+                handleWhenRecursively(out, data, iter)
+            }
+        }
     }
 
     override fun visitWhileLoop(loop: IrWhileLoop, data: CodegenCtx): VarItem {
