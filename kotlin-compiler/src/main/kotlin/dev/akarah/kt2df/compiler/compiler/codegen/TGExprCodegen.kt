@@ -23,6 +23,8 @@ import org.jetbrains.kotlin.ir.declarations.nameWithPackage
 import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrBranch
+import org.jetbrains.kotlin.ir.expressions.IrBreak
+import org.jetbrains.kotlin.ir.expressions.IrBreakContinue
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
@@ -479,5 +481,15 @@ class TGExprCodegen(
         }
 
         return objectVar
+    }
+
+    override fun visitBreak(jump: IrBreak, data: CodegenCtx): VarItem {
+        data.control("StopRepeat", Args.create())
+        return data.num("0")
+    }
+
+    override fun visitBreakContinue(jump: IrBreakContinue, data: CodegenCtx): VarItem {
+        data.control("Skip", Args.create())
+        return data.num("0")
     }
 }

@@ -17,13 +17,24 @@ fun g(): Any {
 
 @EventHandler
 fun onJoin(event: PlayerJoinEvent) {
-    val t = g()
-    when(t) {
-        is TestClass2 -> {
-            event.player().sendMessage(Text("woa 2"))
-        }
-        is TestClass -> {
-            event.player().sendMessage(Text("woa 1"))
+    val p = event.player()
+    for(idx in 1..10) {
+        when(idx) {
+            3, 6, 9 -> {
+                p.sendMessage(Text("3 6 or 9: $idx"))
+            }
+            5 -> {
+                p.sendMessage(Text("continuing at $idx"))
+                continue
+                p.sendMessage(Text("$idx this should not be read"))
+            }
+            7 -> {
+                p.sendMessage(Text("breaking out early at $idx"))
+                break
+            }
+            else -> {
+                p.sendMessage(Text("fallback: $idx"))
+            }
         }
     }
 }
