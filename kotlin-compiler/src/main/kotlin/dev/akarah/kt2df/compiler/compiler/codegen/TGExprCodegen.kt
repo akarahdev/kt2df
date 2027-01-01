@@ -1,12 +1,7 @@
 package dev.akarah.kt2df.compiler.compiler.codegen
 
 import dev.akarah.kt2df.compiler.codetemplate.CodeData
-import dev.akarah.kt2df.compiler.codetemplate.block.Bracket
-import dev.akarah.kt2df.compiler.codetemplate.block.CallFunction
 import dev.akarah.kt2df.compiler.codetemplate.block.Control
-import dev.akarah.kt2df.compiler.codetemplate.block.IfVariable
-import dev.akarah.kt2df.compiler.codetemplate.block.Repeat
-import dev.akarah.kt2df.compiler.codetemplate.block.SetVariable
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
@@ -18,15 +13,12 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicCtx
 import dev.akarah.kt2df.compiler.compiler.codegen.intrinsics.IntrinsicRegistry
 import org.jetbrains.kotlin.ir.IrElement
-import org.jetbrains.kotlin.ir.builders.declarations.IrClassBuilder
 import org.jetbrains.kotlin.ir.declarations.IrAnonymousInitializer
-import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
-import org.jetbrains.kotlin.ir.declarations.impl.IrClassImpl
 import org.jetbrains.kotlin.ir.declarations.nameWithPackage
 import org.jetbrains.kotlin.ir.expressions.IrBlock
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
@@ -37,9 +29,7 @@ import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrDoWhileLoop
 import org.jetbrains.kotlin.ir.expressions.IrErrorCallExpression
 import org.jetbrains.kotlin.ir.expressions.IrErrorExpression
-import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrExpressionBody
-import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrGetField
 import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
@@ -59,8 +49,6 @@ import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.util.properties
 import org.jetbrains.kotlin.ir.visitors.IrVisitor
 import org.jetbrains.kotlin.name.Name
-import kotlin.math.exp
-import kotlin.uuid.Uuid
 
 class TGExprCodegen(
     val file: IrFile,
@@ -148,7 +136,28 @@ class TGExprCodegen(
             }
             IrTypeOperator.IMPLICIT_INTEGER_COERCION -> expression.argument.accept(this, data)
             IrTypeOperator.SAFE_CAST -> TODO()
-            IrTypeOperator.INSTANCEOF -> TODO()
+            IrTypeOperator.INSTANCEOF -> {
+                val out = data.tempVar()
+                val baseValue = expression.argument.accept(this, data)
+                when(val fqName = expression.typeOperand.classFqName!!.asString()) {
+                    else -> {
+                        data.ifVar(
+                            "DictValueEquals",
+                            Args.create()
+                                .singleton(baseValue)
+                                .singleton(data.str("__class"))
+                                .plural(data.str(fqName))
+                        ) {
+                            data.setVar("=", Args.create().singleton(out).singleton(data.TRUE))
+                        }
+                        data.elseBlock {
+                            data.setVar("=", Args.create().singleton(out).singleton(data.FALSE))
+                        }
+                    }
+                }
+
+                return out
+            }
             IrTypeOperator.NOT_INSTANCEOF -> TODO()
             IrTypeOperator.SAM_CONVERSION -> TODO()
             IrTypeOperator.IMPLICIT_DYNAMIC_CAST -> TODO()
