@@ -142,7 +142,10 @@ class TGExprCodegen(
             IrTypeOperator.CAST -> expression.argument.accept(this, data)
             IrTypeOperator.IMPLICIT_CAST -> expression.argument.accept(this, data)
             IrTypeOperator.IMPLICIT_NOTNULL -> TODO()
-            IrTypeOperator.IMPLICIT_COERCION_TO_UNIT -> data.UNIT
+            IrTypeOperator.IMPLICIT_COERCION_TO_UNIT -> {
+                expression.argument.accept(this, data)
+                data.UNIT
+            }
             IrTypeOperator.IMPLICIT_INTEGER_COERCION -> expression.argument.accept(this, data)
             IrTypeOperator.SAFE_CAST -> TODO()
             IrTypeOperator.INSTANCEOF -> TODO()
