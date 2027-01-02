@@ -238,7 +238,7 @@ class TGExprCodegen(
 
         if(process != null) {
             args.singleton(BlockTag("Local Variables", "Don't copy"))
-            args.singleton(BlockTag("Target Mode", "With current targets"))
+            args.singleton(BlockTag("Target Mode", "With no targets"))
         }
 
         args.singleton("return", retVar)

@@ -45,6 +45,7 @@ import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.IrVisitorVoid
 import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+import org.jetbrains.kotlin.name.Name
 import kotlin.apply
 
 class ClosureLowering(
@@ -98,11 +99,14 @@ class ClosureLowering(
                 )
             }
 
+            private fun captureName(index: Int, capture: IrValueDeclaration): Name =
+                Name.identifier("captured${index}_${capture.name.asString()}")
+
             fun buildCaptureFields(clazz: IrClass, captures: CaptureDiscovery): List<IrField> {
                 val captureFields = mutableListOf<IrField>()
-                for(capture in captures.captures()) {
+                for([index, capture] in captures.captures().withIndex()) {
                     captureFields.add(clazz.addField(
-                        capture.name,
+                        captureName(index, capture),
                         capture.type
                     ))
                 }
@@ -120,9 +124,9 @@ class ClosureLowering(
                 }
 
                 val ctorParams = mutableListOf<IrValueParameter>()
-                for(capture in captures.captures()) {
+                for([index, capture] in captures.captures().withIndex()) {
                     ctorParams.add(ctor.addValueParameter(
-                        capture.name,
+                        captureName(index, capture),
                         capture.type
                     ))
                 }
