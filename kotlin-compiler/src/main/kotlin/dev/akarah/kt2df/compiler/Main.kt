@@ -44,13 +44,22 @@ fun main(args: Array<String>) {
             val blocks = mutableListOf<TemplateElement>()
             blocks.add(EventData.eventTypeMap[key]!!)
 
+            blocks.add(
+                CallFunction(
+                    "$key.Companion.create()",
+                    Args.create()
+                        .singleton("return", VariableItem("event", VariableItem.Scope.LINE))
+                        .singleton("obj", NumberItem("0"))
+                )
+            )
+
             for(func in value) {
                 blocks.add(
                     CallFunction(
                         func,
                         Args.create()
                             .singleton("return", VariableItem("_", VariableItem.Scope.LINE))
-                            .singleton("local-<event>", NumberItem("0"))
+                            .singleton("local-<event>", VariableItem("event", VariableItem.Scope.LINE))
                     )
                 )
             }

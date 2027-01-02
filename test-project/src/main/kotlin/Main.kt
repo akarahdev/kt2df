@@ -8,13 +8,5 @@ import diamondfire.values.Text
 
 @EventHandler
 fun onJoin(event: PlayerJoinEvent) {
-    val player = event.player()
-    var p: Future<Int> = Process { 10 }
-
-    for(idx in 1..25) {
-        p = p.map { it * 2 }
-    }
-
-    val p2 = p.then { player.sendMessage(Text(it)) }
-    p2.start()
+    event.player.sendMessage(Text("mraow"))
 }

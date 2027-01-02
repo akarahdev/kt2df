@@ -3,6 +3,9 @@ package diamondfire.events.game
 import diamondfire.intrinsics.annotations.NoExport
 
 class PlotStartupEvent {
-    @NoExport
-    private constructor()
+    companion object {
+        fun create(): PlotStartupEvent {
+            return PlotStartupEvent()
+        }
+    }
 }
