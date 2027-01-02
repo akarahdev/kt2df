@@ -24,6 +24,7 @@ import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.ArgsSlot
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BucketVariableItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.GameValueItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.LocationItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
@@ -98,6 +99,7 @@ internal fun VarItem.mapText(transform: (String) -> String): VarItem = when(this
     is TextItem -> copy(data = transform(data))
     is NumberItem -> copy(data = transform(data))
     is BlockTag -> copy(variable = variable?.mapText(transform) as VariableItem?)
+    is BucketVariableItem -> copy(name = transform(name), bucket = transform(bucket))
     is GameValueItem, is LocationItem, is ParameterItem, is PotionItem, is SoundItem, is VectorItem, is SkippedItem, is PhantomItem -> this
 }
 

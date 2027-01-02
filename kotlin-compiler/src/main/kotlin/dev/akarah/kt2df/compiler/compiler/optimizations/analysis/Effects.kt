@@ -13,6 +13,7 @@ import dev.akarah.kt2df.compiler.codetemplate.block.SetVariable
 import dev.akarah.kt2df.compiler.codetemplate.block.StartProcess
 import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BucketVariableItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.PhantomItem
@@ -262,7 +263,8 @@ internal class Effects(private val templates: List<CodeData>) {
         is Control -> element.action !in setOf("Return", "StopRepeat", "Skip")
         is SetVariable -> element.action in OPAQUE ||
                 element.arguments().any {
-                    it.item is VariableItem && !it.item.isLineVar() && access(element, it).writes
+                    (it.item is BucketVariableItem || it.item is VariableItem && !it.item.isLineVar()) &&
+                            access(element, it).writes
                 }
         else -> true
     }

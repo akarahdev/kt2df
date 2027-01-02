@@ -1,40 +1,19 @@
 import diamondfire.collections.Box
+import diamondfire.database.Bucket
+import diamondfire.database.BucketKey
 import diamondfire.events.EventHandler
 import diamondfire.events.player.PlayerJoinEvent
 import diamondfire.values.Text
 
-class TestClass {
-
-}
-
-class TestClass2 {
-
-}
-
-fun g(): Any {
-    return TestClass()
-}
-
 @EventHandler
 fun onJoin(event: PlayerJoinEvent) {
-    val p = event.player()
-    for(idx in 1..10) {
-        when(idx) {
-            3, 6, 9 -> {
-                p.sendMessage(Text("3 6 or 9: $idx"))
-            }
-            5 -> {
-                p.sendMessage(Text("continuing at $idx"))
-                continue
-                p.sendMessage(Text("$idx this should not be read"))
-            }
-            7 -> {
-                p.sendMessage(Text("breaking out early at $idx"))
-                break
-            }
-            else -> {
-                p.sendMessage(Text("fallback: $idx"))
-            }
-        }
-    }
+    val key = BucketKey<String>("mraow")
+
+    val b1 = Bucket.load("meow").await()
+    b1[key] = "10"
+    b1.unload()
+
+    val b2 = Bucket.load("meow").await()
+    event.player().sendMessage(Text(b1[key]))
+    b2.unload()
 }

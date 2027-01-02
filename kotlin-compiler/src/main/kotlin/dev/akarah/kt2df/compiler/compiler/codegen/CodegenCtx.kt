@@ -8,7 +8,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VariableItem
 
 class CodegenCtx : CodeBuilder {
     val blocks = mutableListOf<TemplateElement>()
-    val debug = true
+    val debug = false
 
     fun returnVar(): VariableItem {
         return VariableItem("return", VariableItem.Scope.LINE)

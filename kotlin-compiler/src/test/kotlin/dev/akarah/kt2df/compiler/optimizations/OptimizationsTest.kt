@@ -16,6 +16,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.ArgsSlot
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.args
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BucketVariableItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.PhantomItem
@@ -107,6 +108,55 @@ class OptimizationsTest {
             })
         }
         assertEquals(expected.blocks.json(), optimize(listOf(getter), CopyElision).single().blocks.json())
+    }
+
+    private fun bucket(name: String, id: String) =
+        BucketVariableItem(name, id, BucketVariableItem.Namespace.Default)
+
+    @Test
+    fun `variables named by a bucket variable are kept`() {
+        val main = template("main") {
+            val key = tempVar()
+            set(key, str("coins"))
+            val id = tempVar()
+            set(id, str("meow"))
+            set(bucket("%var(${key.data})", "%var(${id.data})"), num(10))
+            log(bucket("coins", "meow"))
+        }
+        for(pass in listOf(CopyElision, TextCodePromotion(convertArithmetic = true))) {
+            val result = optimize(listOf(main), pass)
+            assertSameBehavior(listOf(main), result)
+            assertEquals("10", Interpreter(result, true).run("main").first())
+        }
+    }
+
+    @Test
+    fun `inlining renames the variables named by a bucket variable`() {
+        val setter = template("set", ret, param("key")) {
+            set(bucket("%var(local-key)", "meow"), num(10))
+        }
+        val main = template("main") {
+            callFunction("set", args { singleton("return", tempVar()); singleton("key", str("coins")) })
+            log(bucket("coins", "meow"))
+        }
+        val before = listOf(main, setter)
+        val result = optimize(before, FunctionInlining(60))
+        assertSameBehavior(before, result)
+        assertEquals("10", Interpreter(result, true).run("main").first())
+    }
+
+    @Test
+    fun `copies of a bucket variable are kept when it changes`() {
+        val main = template("main") {
+            val old = tempVar()
+            set(bucket("coins", "meow"), num(1))
+            set(old, bucket("coins", "meow"))
+            set(bucket("coins", "meow"), num(2))
+            log(old)
+        }
+        val result = optimize(listOf(main), CopyElision)
+        assertSameBehavior(listOf(main), result)
+        assertEquals("1", Interpreter(result, true).run("main").first())
     }
 
     @Test

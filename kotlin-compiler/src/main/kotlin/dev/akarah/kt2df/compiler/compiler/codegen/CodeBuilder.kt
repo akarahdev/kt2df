@@ -23,6 +23,7 @@ import dev.akarah.kt2df.compiler.codetemplate.block.StartProcess
 import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BucketVariableItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.GameValueItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.LocationItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
@@ -147,6 +148,10 @@ interface CodeBuilder {
 
     fun gameValue(type: String, target: String = "Default"): GameValueItem {
         return GameValueItem(type, target)
+    }
+
+    fun bucketVar(name: String, bucket: String, ns: BucketVariableItem.Namespace = BucketVariableItem.Namespace.Default): BucketVariableItem {
+        return BucketVariableItem(name, bucket, ns)
     }
 
     fun blockTag(tag: String, option: String): BlockTag {

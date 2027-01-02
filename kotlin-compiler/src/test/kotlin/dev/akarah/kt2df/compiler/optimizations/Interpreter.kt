@@ -17,6 +17,7 @@ import dev.akarah.kt2df.compiler.codetemplate.varitem.args.Args
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.ArgsSlot
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BlockTag
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BucketVariableItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.GameValueItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.LocationItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.NumberItem
@@ -240,6 +241,9 @@ class Interpreter(
     }.filter { it !is BlockTag }
 
     private fun cell(item: VarItem, line: MutableMap<String, Cell>): Cell {
+        if(item is BucketVariableItem) {
+            return shared.getOrPut("bucket ${text(item.bucket, line)}/${text(item.name, line)}") { Cell() }
+        }
         val variable = item as VariableItem
         val scope = if(variable.scope == VariableItem.Scope.LINE) line else shared
         return scope.getOrPut(text(variable.data, line)) { Cell() }
@@ -254,6 +258,7 @@ class Interpreter(
             (if(item.scope == VariableItem.Scope.LINE) line[name] else shared[name])?.value ?: 0.0
         }
         is PhantomItem -> 0.0
+        is BucketVariableItem -> shared["bucket ${text(item.bucket, line)}/${text(item.name, line)}"]?.value ?: 0.0
         // Anything that could change the value also changes this. The default target is always the same one.
         is GameValueItem if item.target == "Default" ->
             if(item.type == "UUID") "UUID" else "${item.type}(${output.size})"

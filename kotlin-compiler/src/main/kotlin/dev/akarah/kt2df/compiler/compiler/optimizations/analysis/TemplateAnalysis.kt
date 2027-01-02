@@ -5,6 +5,7 @@ import dev.akarah.kt2df.compiler.codetemplate.block.Process
 import dev.akarah.kt2df.compiler.codetemplate.block.SelectObject
 import dev.akarah.kt2df.compiler.codetemplate.block.TemplateElement
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
+import dev.akarah.kt2df.compiler.codetemplate.varitem.values.BucketVariableItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.GameValueItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.VarItem
@@ -234,7 +235,7 @@ internal class TemplateAnalysis private constructor(val flow: ControlFlow, val e
             name in writes[idx] || when(value) {
                 is VariableItem -> if(value.isLineVar()) value.data in writes[idx] else writesShared || writesAlias
                 // Anything that does more than setting variables could change these.
-                is GameValueItem -> writesShared
+                is GameValueItem, is BucketVariableItem -> writesShared
                 else -> false
             }
         }
