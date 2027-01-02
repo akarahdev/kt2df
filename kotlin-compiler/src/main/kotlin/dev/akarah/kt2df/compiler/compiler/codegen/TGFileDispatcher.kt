@@ -12,6 +12,7 @@ import org.jetbrains.kotlin.cli.reportException
 import org.jetbrains.kotlin.ir.declarations.IrClass
 import org.jetbrains.kotlin.ir.declarations.IrConstructor
 import org.jetbrains.kotlin.ir.declarations.IrDeclaration
+import org.jetbrains.kotlin.ir.declarations.IrField
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrProperty
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
@@ -37,6 +38,7 @@ class TGFileDispatcher(
                 declaration.setter?.let { processDeclaration(it) }
             }
             is IrTypeAlias -> { /* do nothing */ }
+            is IrField -> {}
             else -> TODO("Unknown declaration $declaration")
         }
     }

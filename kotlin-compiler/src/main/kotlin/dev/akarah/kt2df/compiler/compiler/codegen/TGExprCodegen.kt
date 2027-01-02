@@ -32,6 +32,7 @@ import org.jetbrains.kotlin.ir.expressions.IrDelegatingConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrDoWhileLoop
 import org.jetbrains.kotlin.ir.expressions.IrErrorCallExpression
 import org.jetbrains.kotlin.ir.expressions.IrErrorExpression
+import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrExpressionBody
 import org.jetbrains.kotlin.ir.expressions.IrGetField
 import org.jetbrains.kotlin.ir.expressions.IrGetObjectValue
@@ -128,6 +129,29 @@ class TGExprCodegen(
         else -> TODO("Unsupported element ${expression.value} ${expression.value!!::class} ${expression.kind}")
     }
 
+    private fun typeMatches(expression: IrTypeOperatorCall, fqName: String, data: CodegenCtx): VarItem {
+        val out = data.tempVar()
+        val baseValue = expression.argument.accept(this, data)
+        when(val fqName = expression.typeOperand.classFqName!!.asString()) {
+            else -> {
+                data.ifVar(
+                    "DictValueEquals",
+                    Args.create()
+                        .singleton(baseValue)
+                        .singleton(data.str("__class"))
+                        .plural(data.str(fqName))
+                ) {
+                    data.setVar("=", Args.create().singleton(out).singleton(data.TRUE))
+                }
+                data.elseBlock {
+                    data.setVar("=", Args.create().singleton(out).singleton(data.FALSE))
+                }
+            }
+        }
+
+        return out
+    }
+
     override fun visitTypeOperator(expression: IrTypeOperatorCall, data: CodegenCtx): VarItem {
         return when(expression.operator) {
             IrTypeOperator.CAST -> expression.argument.accept(this, data)
@@ -139,29 +163,18 @@ class TGExprCodegen(
             }
             IrTypeOperator.IMPLICIT_INTEGER_COERCION -> expression.argument.accept(this, data)
             IrTypeOperator.SAFE_CAST -> TODO()
-            IrTypeOperator.INSTANCEOF -> {
+            IrTypeOperator.INSTANCEOF -> typeMatches(expression, expression.type.classFqName!!.asString(), data)
+            IrTypeOperator.NOT_INSTANCEOF -> {
                 val out = data.tempVar()
-                val baseValue = expression.argument.accept(this, data)
-                when(val fqName = expression.typeOperand.classFqName!!.asString()) {
-                    else -> {
-                        data.ifVar(
-                            "DictValueEquals",
-                            Args.create()
-                                .singleton(baseValue)
-                                .singleton(data.str("__class"))
-                                .plural(data.str(fqName))
-                        ) {
-                            data.setVar("=", Args.create().singleton(out).singleton(data.TRUE))
-                        }
-                        data.elseBlock {
-                            data.setVar("=", Args.create().singleton(out).singleton(data.FALSE))
-                        }
-                    }
+                val b = typeMatches(expression, expression.type.classFqName!!.asString(), data)
+                data.ifVar("=", Args.create().singleton(b).singleton(data.TRUE)) {
+                    data.setVar("=", Args.create().singleton(out).singleton(data.FALSE))
                 }
-
-                return out
+                data.elseBlock {
+                    data.setVar("=", Args.create().singleton(out).singleton(data.TRUE))
+                }
+                out
             }
-            IrTypeOperator.NOT_INSTANCEOF -> TODO()
             IrTypeOperator.SAM_CONVERSION -> TODO()
             IrTypeOperator.IMPLICIT_DYNAMIC_CAST -> TODO()
             IrTypeOperator.REINTERPRET_CAST -> TODO()
