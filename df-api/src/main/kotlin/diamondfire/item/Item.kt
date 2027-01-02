@@ -1,5 +1,6 @@
 package diamondfire.item
 
+import diamondfire.collections.Key
 import diamondfire.component.ItemReadComponent
 import diamondfire.component.ItemWriteComponent
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_SetItemAmount_svsisn
@@ -9,6 +10,12 @@ import diamondfire.intrinsics.codeblocks.phantom
 fun Item(material: String): Item {
     val out: Item = phantom()
     SET_VARIABLE_SetItemType_svv1st(out, material)
+    return out
+}
+
+fun Item(material: Key): Item {
+    val out: Item = phantom()
+    SET_VARIABLE_SetItemType_svv1st(out, material.toString())
     return out
 }
 
