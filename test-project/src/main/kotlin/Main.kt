@@ -8,6 +8,8 @@ import diamondfire.database.BucketKey
 import diamondfire.events.EventHandler
 import diamondfire.events.player.PlayerJoinEvent
 import diamondfire.item.Item
+import diamondfire.math.VDouble
+import diamondfire.math.Vec3
 import diamondfire.values.Text
 
 @EventHandler
@@ -35,4 +37,11 @@ fun onJoin(event: PlayerJoinEvent) {
         }
         .then { it.unload() }
         .startAndAwait()
+
+    val vec = Vec3(10.0, 50.0, 10.0)
+        .with(x = 20.0, z = 30.0)
+    event.player.sendMessage(Text(vec))
+
+    val parts = VDouble(0.1) + VDouble(0.2)
+    event.player.sendMessage(Text(parts))
 }
