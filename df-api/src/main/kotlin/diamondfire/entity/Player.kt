@@ -32,9 +32,8 @@ class Player(val name: String) : Selection, Audience {
         return o
     }
 
-    fun inventory(): Inventory {
-        return PlayerInventory(this.name)
-    }
+    val inventory: Inventory
+        get() = PlayerInventory(this.name)
 
     fun openInventory(inventory: Inventory) {
         inventory.open(this)
@@ -86,7 +85,7 @@ internal class PlayerInventory(val name: String) : Inventory {
 internal class CustomMenu(val rows: Int, override var items: List<Item>) : Inventory {
     constructor(rows: Int) : this(rows, listOf()) {
         for(_ in 1..(rows * 9)) {
-            this.items = items.append(Item("air"))
+            items.append(Item("air"))
         }
     }
 
@@ -95,6 +94,6 @@ internal class CustomMenu(val rows: Int, override var items: List<Item>) : Inven
     }
 
     override fun setItemInSlot(item: Item, slot: Int) {
-        items = items.set(slot, item)
+        items.set(slot, item)
     }
 }

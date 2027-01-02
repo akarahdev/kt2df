@@ -43,16 +43,12 @@ fun <T> listOf(v1: T, v2: T, v3: T, v4: T): List<T> {
 }
 
 abstract class List<T> {
-    fun append(elem: T): List<T> {
-        val out = this
-        SET_VARIABLE_AppendValue_svp1(out, elem)
-        return out
+    fun append(elem: T) {
+        SET_VARIABLE_AppendValue_svp1(this, elem)
     }
 
-    fun set(idx: Int, elem: T): List<T> {
-        val out = this
-        SET_VARIABLE_SetListValue_svsnsa(out, idx, elem)
-        return out
+    fun set(idx: Int, elem: T) {
+        SET_VARIABLE_SetListValue_svsnsa(this, idx, elem)
     }
 
     operator fun get(index: Int): T? {
@@ -78,9 +74,9 @@ abstract class List<T> {
     }
 
     fun <U> map(func: (T) -> U): List<U> {
-        var outList = listOf<U>()
+        val outList = listOf<U>()
         for(elem in this) {
-            outList = outList.append(func(elem))
+            outList.append(func(elem))
         }
         return outList
     }

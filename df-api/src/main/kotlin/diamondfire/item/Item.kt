@@ -13,17 +13,16 @@ fun Item(material: String): Item {
 }
 
 abstract class Item {
-    fun withAmount(count: Int): Item {
-        val out: Item = phantom()
-        SET_VARIABLE_SetItemAmount_svsisn(out, this, count)
+    fun setAmount(count: Int): Item {
+        SET_VARIABLE_SetItemAmount_svsisn(this, this, count)
         return this
     }
 
-    fun <T> with(component: ItemWriteComponent<T>, value: T): Item {
-        return component.applyToItem(this, value)
+    fun <T> set(component: ItemWriteComponent<T>, value: T) {
+        component.applyToItem(this, value)
     }
 
-    fun <T> with(component: ItemReadComponent<T>): T {
+    fun <T> get(component: ItemReadComponent<T>): T {
         return component.getFromItem(this)
     }
 }

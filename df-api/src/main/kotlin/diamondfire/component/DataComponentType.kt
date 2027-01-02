@@ -18,6 +18,7 @@ import diamondfire.collections.List
 import diamondfire.values.Text
 import diamondfire.values.gval
 import diamondfire.collections.listOf
+import diamondfire.intrinsics.annotations.PassThisByRef
 
 interface DataComponent<T> {
     companion object {
@@ -35,7 +36,7 @@ interface ItemComponent<T> : ItemWriteComponent<T>, ItemReadComponent<T> {
 }
 
 interface ItemWriteComponent<T> : DataComponent<T> {
-    fun applyToItem(item: Item, value: T): Item
+    fun applyToItem(@PassThisByRef item: Item, value: T)
 }
 
 interface ItemReadComponent<T> : DataComponent<T> {
@@ -50,14 +51,12 @@ interface EntityComponent<T> : DataComponent<T> {
 interface ItemEntityComponent<T> : ItemComponent<T>, EntityComponent<T>
 
 internal object NameComponent : ItemEntityComponent<Text> {
-    override fun applyToItem(item: Item, value: Text): Item {
-        val out: Item = phantom()
-        SET_VARIABLE__SetItemName__svsip1(out, item, value)
-        return out
+    override fun applyToItem(item: Item, value: Text) {
+        SET_VARIABLE__SetItemName__svsip1(item, item, value)
     }
 
     override fun getFromItem(item: Item): Text {
-        val out: Text = phantom()
+        val out = phantom<Text>()
         SET_VARIABLE__GetItemName__svsi(out, item)
         return out
     }
@@ -81,12 +80,10 @@ internal object NameComponent : ItemEntityComponent<Text> {
 
 internal object LoreComponent : ItemComponent<List<Text>> {
     override fun applyToItem(
-        item: Item,
+        @PassThisByRef item: Item,
         value: List<Text>
-    ): Item {
-        val out: Item = phantom()
-        SET_VARIABLE__SetItemLore__svsiv1pl(out, item, value)
-        return out
+    ) {
+        SET_VARIABLE__SetItemLore__svsiv1pl(item, item, value)
     }
 
     override fun getFromItem(item: Item): List<Text> {
@@ -100,12 +97,10 @@ internal object LoreComponent : ItemComponent<List<Text>> {
 
 internal object MaxStackSizeComponent : ItemComponent<Int> {
     override fun applyToItem(
-        item: Item,
+        @PassThisByRef item: Item,
         value: Int
-    ): Item {
-        val out: Item = phantom()
-        SET_VARIABLE_SetMaxAmount_svsisn(out, item, value)
-        return out
+    ) {
+        SET_VARIABLE_SetMaxAmount_svsisn(item, item, value)
     }
 
     override fun getFromItem(item: Item): Int {
@@ -119,12 +114,10 @@ internal object MaxStackSizeComponent : ItemComponent<Int> {
 
 internal object DurabilityComponent : ItemComponent<Int> {
     override fun applyToItem(
-        item: Item,
+        @PassThisByRef item: Item,
         value: Int
-    ): Item {
-        val out: Item = phantom()
-        SET_VARIABLE_SetItemDura_tsvsisn("Set Damage", out, item, value)
-        return out
+    ) {
+        SET_VARIABLE_SetItemDura_tsvsisn("Set Damage", item, item, value)
     }
 
     override fun getFromItem(item: Item): Int {
@@ -138,12 +131,10 @@ internal object DurabilityComponent : ItemComponent<Int> {
 
 internal object MaxDurabilityComponent : ItemWriteComponent<Int> {
     override fun applyToItem(
-        item: Item,
+        @PassThisByRef item: Item,
         value: Int
-    ): Item {
-        val out: Item = phantom()
-        SET_VARIABLE_SetItemMaxDura_svsisn(out, item, value)
-        return out
+    ) {
+        SET_VARIABLE_SetItemMaxDura_svsisn(item, item, value)
     }
 
     override fun id(): String = "minecraft:max_damage"
@@ -151,17 +142,15 @@ internal object MaxDurabilityComponent : ItemWriteComponent<Int> {
 
 internal object HiddenComponent : ItemWriteComponent<List<DataComponent<*>>> {
     override fun applyToItem(
-        item: Item,
+        @PassThisByRef item: Item,
         value: List<DataComponent<*>>
-    ): Item {
-        var idList = listOf<String>()
+    ) {
+        val idList = listOf<String>()
         for(component in value) {
-            idList = idList.append(component.id())
+            idList.append(component.id())
         }
 
-        val out: Item = phantom()
-        SET_VARIABLE_HiddenComponents_tsvsipl("Hide", out, item, idList)
-        return out
+        SET_VARIABLE_HiddenComponents_tsvsipl("Hide", item, item, idList)
     }
 
     override fun id(): String = "minecraft:hidden_components"

@@ -27,7 +27,7 @@ type_map = {
     "PARTICLE": "diamondfire.values.ParticleEffect",
     "ITEM": "diamondfire.item.Item",
     "LIST": "diamondfire.collections.List<*>",
-    "DICT": "diamondfire.collections.Dict<*, *>",
+    "DICT": "diamondfire.collections.Dictionary<*, *>",
     "SOUND": "diamondfire.values.Sound",
     "BYTE": "kotlin.Byte",
     "PROJECTILE": "diamondfire.item.Item",
