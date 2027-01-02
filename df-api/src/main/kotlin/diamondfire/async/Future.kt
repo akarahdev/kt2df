@@ -5,7 +5,7 @@ import diamondfire.intrinsics.annotations.Process
 import diamondfire.intrinsics.codeblocks.SET_VARIABLE_eq_svsa
 import diamondfire.intrinsics.codeblocks.gameVar
 
-interface Suspend<T> {
+interface Future<T> {
     companion object {
         fun <R1, R2, F1: Future<R1>, F2: Future<R2>> allOf(f1: F1, f2: F2): Tuple2<R1, R2> {
             f1.start()
@@ -17,9 +17,6 @@ interface Suspend<T> {
     }
 
     fun await(): T
-}
-
-interface Future<T> : Suspend<T> {
     fun start()
 }
 

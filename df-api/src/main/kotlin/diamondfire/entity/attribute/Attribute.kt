@@ -1,5 +1,6 @@
 package diamondfire.values
 
+import diamondfire.entity.Player
 import diamondfire.intrinsics.codeblocks.ENTITY_ACTION_CombatAttribute_ttsn
 import diamondfire.intrinsics.codeblocks.ENTITY_ACTION_FallingAttribute_ttsn
 import diamondfire.intrinsics.codeblocks.ENTITY_ACTION_HealthAttribute_ttsn

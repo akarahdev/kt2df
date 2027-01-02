@@ -4,7 +4,7 @@ import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_ExpandInv_p1
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetMenuItem_snsi
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_ShowInv_p1
 import diamondfire.collections.List
-import diamondfire.values.Player
+import diamondfire.entity.Player
 
 interface Inventory {
     val items: List<Item>

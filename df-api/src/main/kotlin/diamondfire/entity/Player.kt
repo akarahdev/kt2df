@@ -1,7 +1,9 @@
-package diamondfire.values
+package diamondfire.entity
 
+import diamondfire.async.Future
 import diamondfire.collections.List
 import diamondfire.collections.listOf
+import diamondfire.database.Bucket
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_GiveItems_p1sn
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SendMessage_tttp1
 import diamondfire.intrinsics.codeblocks.PLAYER_ACTION_SetSlotItem_sisn
@@ -11,8 +13,13 @@ import diamondfire.intrinsics.codeblocks.SELECT_OBJECT_Reset_
 import diamondfire.item.Inventory
 import diamondfire.item.Item
 import diamondfire.math.Location
+import diamondfire.values.Audience
+import diamondfire.values.PlayerAttribute
+import diamondfire.values.Selection
+import diamondfire.values.Text
+import diamondfire.values.gval
 
-class Player(val name: String) : Selection, Audience {
+class Player(val uuid: String) : Selection, Audience {
     override fun teleport(loc: Location) {
         select()
         PLAYER_ACTION_Teleport_ttsl("False", "False", loc)
@@ -33,7 +40,7 @@ class Player(val name: String) : Selection, Audience {
     }
 
     val inventory: Inventory
-        get() = PlayerInventory(this.name)
+        get() = PlayerInventory(this.uuid)
 
     fun openInventory(inventory: Inventory) {
         inventory.open(this)
@@ -43,8 +50,12 @@ class Player(val name: String) : Selection, Audience {
         attribute.applyToPlayer(this, value)
     }
 
+    fun data(): Future<Bucket> {
+        return Bucket.load("player-data/${this.uuid}")
+    }
+
     internal fun select() {
-        SELECT_OBJECT_PlayerName_p1(this.name)
+        SELECT_OBJECT_PlayerName_p1(this.uuid)
     }
 
     internal fun deselect() {

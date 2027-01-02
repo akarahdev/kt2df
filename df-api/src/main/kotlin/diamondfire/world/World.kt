@@ -1,6 +1,8 @@
 package diamondfire.values
 
 import diamondfire.collections.List
+import diamondfire.entity.CustomMenu
+import diamondfire.entity.Player
 import diamondfire.intrinsics.codeblocks.CONTROL_Wait_tsn
 import diamondfire.intrinsics.codeblocks.SELECT_OBJECT_AllEntities_
 import diamondfire.intrinsics.codeblocks.SELECT_OBJECT_Reset_

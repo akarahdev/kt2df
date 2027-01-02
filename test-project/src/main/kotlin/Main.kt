@@ -1,10 +1,10 @@
-import diamondfire.async.Future
-import diamondfire.async.Process
+import diamondfire.async.startAndAwait
 import diamondfire.async.then
-import diamondfire.async.map
+import diamondfire.collections.Dictionary
 import diamondfire.collections.dictOf
 import diamondfire.collections.listOf
 import diamondfire.component.DataComponent
+import diamondfire.database.BucketKey
 import diamondfire.events.EventHandler
 import diamondfire.events.player.PlayerJoinEvent
 import diamondfire.item.Item
@@ -12,16 +12,27 @@ import diamondfire.values.Text
 
 @EventHandler
 fun onJoin(event: PlayerJoinEvent) {
-    val dict = dictOf<String, Int>()
-    dict["abc"] = 10
-    dict["def"] = 20
+    val datamapKey = BucketKey<Dictionary<String, Int>>("datamap")
+    val itemKey = BucketKey<Item>("item")
 
-    event.player.sendMessage(Text(dict))
+    event.player.data()
+        .then { bucket ->
+            val dict = dictOf<String, Int>()
+            dict["abc"] = 10
+            dict["def"] = 20
 
-    val i = Item("diamond")
-    i.set(DataComponent.LORE, listOf(
-        Text("676767")
-    ))
+            bucket[datamapKey] = dict
+            event.player.sendMessage(Text(bucket[datamapKey]))
 
-    event.player.inventory.addItem(i)
+            val i = Item("diamond")
+            i.set(DataComponent.LORE, listOf(
+                Text("676767")
+            ))
+            bucket[itemKey] = i
+            event.player.inventory.addItem(i)
+
+            bucket
+        }
+        .then { it.unload() }
+        .startAndAwait()
 }

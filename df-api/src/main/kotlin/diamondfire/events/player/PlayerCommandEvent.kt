@@ -1,7 +1,6 @@
 package diamondfire.events.player
 
-import diamondfire.intrinsics.annotations.NoExport
-import diamondfire.values.Player
+import diamondfire.entity.Player
 import diamondfire.values.gval
 
 class PlayerCommandEvent(
