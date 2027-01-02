@@ -1,6 +1,6 @@
 package diamondfire.intrinsics.annotations
 
 @NoExport
-annotation class Process {
+internal annotation class Process {
 
 }

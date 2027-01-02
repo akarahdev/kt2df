@@ -1,21 +1,15 @@
+import diamondfire.async.Process
 import diamondfire.events.EventHandler
 import diamondfire.events.player.PlayerJoinEvent
-import diamondfire.intrinsics.annotations.Process
 import diamondfire.values.Text
-
-fun execute(func: () -> Unit) {
-    func()
-}
 
 @EventHandler
 fun onJoin(event: PlayerJoinEvent) {
-    execute {
+    val p = Process {
         event.player().sendMessage(Text("mraow"))
-        testProcess()
+        15
     }
-}
-
-@Process
-fun testProcess() {
-
+    p.start()
+    val out = p.await()
+    event.player().sendMessage(Text(out))
 }
