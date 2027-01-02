@@ -1,8 +1,6 @@
-import diamondfire.collections.Box
-import diamondfire.database.Bucket
-import diamondfire.database.BucketKey
 import diamondfire.events.EventHandler
 import diamondfire.events.player.PlayerJoinEvent
+import diamondfire.intrinsics.annotations.Process
 import diamondfire.values.Text
 
 fun execute(func: () -> Unit) {
@@ -13,5 +11,11 @@ fun execute(func: () -> Unit) {
 fun onJoin(event: PlayerJoinEvent) {
     execute {
         event.player().sendMessage(Text("mraow"))
+        testProcess()
     }
+}
+
+@Process
+fun testProcess() {
+
 }

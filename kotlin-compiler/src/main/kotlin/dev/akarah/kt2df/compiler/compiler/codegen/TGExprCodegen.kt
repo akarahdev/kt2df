@@ -231,9 +231,17 @@ class TGExprCodegen(
         val ourParameters = expression.arguments
         val retVar = data.tempVar()
 
-        val args = Args.create()
-            .singleton("return", retVar)
 
+        val process = expression.symbol.owner.annotations.findByClass("diamondfire.intrinsics.annotations.Process")
+
+        val args = Args.create()
+
+        if(process != null) {
+            args.singleton(BlockTag("Local Variables", "Don't copy"))
+            args.singleton(BlockTag("Target Mode", "With current targets"))
+        }
+
+        args.singleton("return", retVar)
 
         val fqFunctionName = expression.symbol.owner.kotlinFqName.asString()
 
@@ -292,10 +300,18 @@ class TGExprCodegen(
             )
         }
 
-        data.callFunction(
-             funcCallSig,
-            args
-        )
+
+        if(process == null) {
+            data.callFunction(
+                funcCallSig,
+                args
+            )
+        } else {
+            data.startProcess(
+                funcCallSig,
+                args
+            )
+        }
 
         if(data.debug) {
             data.setVar(

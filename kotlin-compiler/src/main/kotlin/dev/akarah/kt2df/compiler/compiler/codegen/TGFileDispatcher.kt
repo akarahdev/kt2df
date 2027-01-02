@@ -3,6 +3,7 @@ package dev.akarah.kt2df.compiler.compiler.codegen
 import dev.akarah.kt2df.compiler.PluginRegistrar
 import dev.akarah.kt2df.compiler.codetemplate.CodeData
 import dev.akarah.kt2df.compiler.codetemplate.block.Function
+import dev.akarah.kt2df.compiler.codetemplate.block.Process
 import dev.akarah.kt2df.compiler.codetemplate.varitem.args.DfType
 import dev.akarah.kt2df.compiler.codetemplate.varitem.values.ParameterItem
 import dev.akarah.kt2df.compiler.extension.FileStorage
@@ -120,7 +121,12 @@ class TGFileDispatcher(
 
         val name = TGExprCodegen.callSig(function, overrideClass, overrideName)
 
-        ctx.emit(Function(name, args))
+        val exportAsProcess = function.annotations.findByClass("diamondfire.intrinsics.annotations.Process")
+        if(exportAsProcess == null) {
+            ctx.emit(Function(name, args))
+        } else {
+            ctx.emit(Process(name, args))
+        }
 
         val eventHandler = function.annotations.findByClass("diamondfire.events.EventHandler")
         if(eventHandler != null) {
